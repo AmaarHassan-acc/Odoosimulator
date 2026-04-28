@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odoo Accounting Training Simulator</title>
+  <style>
+    :root {
+      --odoo-purple: #714b67;
+      --odoo-purple-dark: #5e3f56;
+      --odoo-bg: #f4f5f7;
+      --odoo-card: #ffffff;
+      --odoo-text: #2f2f2f;
+      --success: #2e7d32;
+      --success-bg: #e8f5e9;
+      --error: #c62828;
+      --error-bg: #ffebee;
+      --border: #d9dde3;
+      --muted: #6b7280;
+      --focus: #9f7a95;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--odoo-bg);
+      color: var(--odoo-text);
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 1.2rem auto;
+      padding: 0 1rem 2rem;
+    }
+
+    .card {
+      background: var(--odoo-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .header {
+      padding: 1rem;
+      border-top: 4px solid var(--odoo-purple);
+      margin-bottom: 1rem;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      color: var(--odoo-purple-dark);
+    }
+
+    .lesson {
+      margin-top: .25rem;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .controls { display: flex; gap: .5rem; align-items: center; }
+
+    select, input, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: .52rem .6rem;
+      background: #fff;
+      transition: all .2s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--focus);
+      outline: 2px solid rgba(113, 75, 103, 0.15);
+      outline-offset: 1px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: var(--odoo-purple);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--odoo-purple-dark);
+      border-color: var(--odoo-purple);
+    }
+
+    button:hover:not(:disabled) { filter: brightness(0.95); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    .progress-wrap {
+      margin-top: .9rem;
+      display: grid;
+      gap: .45rem;
+    }
+
+    .step-text {
+      font-weight: 600;
+      font-size: .95rem;
+    }
+
+    .progress {
+      height: 12px;
+      border-radius: 999px;
+      background: #e8eaee;
+      overflow: hidden;
+    }
+
+    .progress > div {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--odoo-purple), #9d6f92);
+      transition: width .35s ease;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1rem;
+    }
+
+    .task-panel {
+      padding: 1rem;
+      position: sticky;
+      top: 1rem;
+      height: fit-content;
+      animation: fadeIn .25s ease;
+    }
+
+    .task-title {
+      margin: 0 0 .6rem 0;
+      font-size: 1.02rem;
+      color: var(--odoo-purple-dark);
+    }
+
+    .task-body {
+      margin: 0;
+      color: #3b3f46;
+      font-size: .95rem;
+    }
+
+    .feedback {
+      margin-top: 1rem;
+      border-radius: 10px;
+      padding: .8rem;
+      border: 1px solid;
+      animation: fadeIn .2s ease;
+    }
+
+    .feedback.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #a5d6a7;
+    }
+
+    .feedback.error {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: #ef9a9a;
+    }
+
+    .feedback strong { display: block; margin-bottom: .3rem; }
+
+    .entry {
+      padding: 1rem;
+      animation: fadeIn .25s ease;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+      margin-bottom: .9rem;
+    }
+
+    .field {
+      display: grid;
+      gap: .35rem;
+    }
+
+    .field label { font-size: .88rem; color: #4b5563; }
+
+    .highlight {
+      box-shadow: 0 0 0 3px rgba(113,75,103,.22);
+      border-color: var(--odoo-purple) !important;
+      background: #fffafd;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .92rem;
+      overflow: hidden;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: .5rem;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8f9fb;
+      color: #4b5563;
+      font-weight: 600;
+    }
+
+    td input, td select { width: 100%; }
+
+    .totals {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      margin-top: .7rem;
+      color: #374151;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .post-row {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .completion {
+      padding: 1.25rem;
+      text-align: center;
+      border-top: 4px solid var(--success);
+      animation: fadeIn .4s ease;
+    }
+
+    .completion h2 {
+      margin-top: .1rem;
+      color: var(--success);
+    }
+
+    .summary {
+      text-align: start;
+      margin: 1rem auto 0;
+      max-width: 600px;
+      background: #f8f9fb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .8rem 1rem;
+    }
+
+    .summary li { margin: .35rem 0; }
+
+    [dir="rtl"] .header-top,
+    [dir="rtl"] .totals,
+    [dir="rtl"] .post-row { flex-direction: row-reverse; }
+
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .task-panel { position: static; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card header">
+      <div class="header-top">
+        <div>
+          <h1 data-i18n="appName">Odoo Accounting Training Simulator</h1>
+          <div class="lesson" data-i18n="lessonTitle">Create Vendor Payment Journal Entry</div>
+        </div>
+        <div class="controls">
+          <select id="langSelect" aria-label="Language selector">
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+          </select>
+          <button id="restartBtn" class="secondary" data-i18n="restart">Restart</button>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="step-text" id="stepCounter">Step 1 of 6</div>
+        <div class="progress"><div id="progressFill"></div></div>
+      </div>
+    </section>
+
+    <section id="simulatorArea" class="main-grid">
+      <aside class="card task-panel">
+        <h2 class="task-title" id="taskTitle"></h2>
+        <p class="task-body" id="taskText"></p>
+        <div id="feedbackBox"></div>
+      </aside>
+
+      <main class="card entry">
+        <div class="form-grid">
+          <div class="field">
+            <label for="journal" data-i18n="journal">Journal</label>
+            <select id="journal">
+              <option value="Miscellaneous">Miscellaneous</option>
+              <option value="Bank">Bank</option>
+              <option value="Purchase">Purchase</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date" data-i18n="date">Date</label>
+            <input type="date" id="date" />
+          </div>
+          <div class="field">
+            <label for="reference" data-i18n="reference">Reference</label>
+            <input type="text" id="reference" placeholder="e.g. Vendor payment" />
+          </div>
+        </div>
+
+        <table aria-label="Accounting lines">
+          <thead>
+            <tr>
+              <th data-i18n="account">Account</th>
+              <th data-i18n="partner">Partner</th>
+              <th data-i18n="label">Label</th>
+              <th data-i18n="debit">Debit</th>
+              <th data-i18n="credit">Credit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><select id="line0Account"><option value="">--</option><option>Bank</option><option>Accounts Payable</option><option>Expenses</option></select></td>
+              <td><select id="line0Partner"><option value="">--</option><option>Vendor</option><option>Customer</option></select></td>
+              <td><input id="line0Label" type="text" /></td>
+              <td><input id="line0Debit" type="number" min="0" step="0.01" /></td>
+              <td><input id="line0Credit" type="number" min="0" step="0.01" /></td>
+            </tr>
+            <tr>
+              <td><select id="line1Account"><option value="">--</option><option>Bank</option><option>Accounts Payable</option><option>Expenses</option></select></td>
+              <td><select id="line1Partner"><option value="">--</option><option>Vendor</option><option>Customer</option></select></td>
+              <td><input id="line1Label" type="text" /></td>
+              <td><input id="line1Debit" type="number" min="0" step="0.01" /></td>
+              <td><input id="line1Credit" type="number" min="0" step="0.01" /></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="totals">
+          <div><span data-i18n="totalDebit">Total Debit</span>: <span id="totalDebit">0.00</span></div>
+          <div><span data-i18n="totalCredit">Total Credit</span>: <span id="totalCredit">0.00</span></div>
+        </div>
+
+        <div class="post-row">
+          <button id="postBtn" data-i18n="postEntry">Post Entry</button>
+        </div>
+      </main>
+    </section>
+
+    <section id="completionArea" class="card completion" hidden></section>
+  </div>
+
+  <script>
+    const dictionary = {
+      en: {
+        appName: "Odoo Accounting Training Simulator",
+        lessonTitle: "Create Vendor Payment Journal Entry",
+        restart: "Restart",
+        journal: "Journal",
+        date: "Date",
+        reference: "Reference",
+        account: "Account",
+        partner: "Partner",
+        label: "Label",
+        debit: "Debit",
+        credit: "Credit",
+        totalDebit: "Total Debit",
+        totalCredit: "Total Credit",
+        postEntry: "Post Entry",
+        step: "Step",
+        of: "of",
+        nextTask: "Next Task",
+        success: "Correct!",
+        error: "Not yet",
+        completed: "Lesson completed successfully",
+        score: "Score",
+        summaryTitle: "What you completed",
+      },
+      ar: {
+        appName: "محاكي تدريب محاسبة أودو",
+        lessonTitle: "إنشاء قيد يومية لدفع مورد",
+        restart: "إعادة البدء",
+        journal: "اليومية",
+        date: "التاريخ",
+        reference: "المرجع",
+        account: "الحساب",
+        partner: "الشريك",
+        label: "الوصف",
+        debit: "مدين",
+        credit: "دائن",
+        totalDebit: "إجمالي المدين",
+        totalCredit: "إجمالي الدائن",
+        postEntry: "ترحيل القيد",
+        step: "الخطوة",
+        of: "من",
+        nextTask: "المهمة التالية",
+        success: "إجابة صحيحة!",
+        error: "لم تكتمل بعد",
+        completed: "تم إنهاء الدرس بنجاح",
+        score: "النتيجة",
+        summaryTitle: "ما تم إنجازه",
+      }
+    };
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    const formState = {
+      journal: "Miscellaneous",
+      date: "",
+      reference: "",
+      lines: [
+        { account: "", partner: "", label: "", debit: 0, credit: 0 },
+        { account: "", partner: "", label: "", debit: 0, credit: 0 }
+      ],
+      posted: false,
+    };
+
+    const tasks = [
+      {
+        id: 1,
+        title: { en: "Task 1", ar: "المهمة 1" },
+        text: {
+          en: "Change the Date field to today's date.",
+          ar: "غيّر حقل التاريخ إلى تاريخ اليوم."
+        },
+        highlight: ["date"],
+        unlock: ["date"],
+        validate: (state) => state.date === today,
+        success: {
+          en: "The date is correct. Journal entries should reflect the actual transaction date.",
+          ar: "التاريخ صحيح. يجب أن يعكس القيد تاريخ العملية الفعلي."
+        },
+        hint: {
+          en: "Use today's system date in the Date field.",
+          ar: "استخدم تاريخ اليوم في حقل التاريخ."
+        }
+      },
+      {
+        id: 2,
+        title: { en: "Task 2", ar: "المهمة 2" },
+        text: {
+          en: "For a bank transfer vendor payment, set the credit line account and amount.",
+          ar: "لدفعة مورد بتحويل بنكي، حدّد حساب سطر الدائن والمبلغ."
+        },
+        highlight: ["line0Account", "line0Credit"],
+        unlock: ["line0Account", "line0Credit"],
+        validate: (state) => state.lines[0].account === "Bank" && Number(state.lines[0].credit) === 10000,
+        success: {
+          en: "Great. Cash/bank decreases on payment, so Bank is credited.",
+          ar: "ممتاز. عند الدفع ينخفض رصيد البنك لذلك يُسجَّل دائنًا."
+        },
+        hint: {
+          en: "Pick the Bank account on line 1 and enter 10000 in Credit.",
+          ar: "اختر حساب البنك في السطر الأول وأدخل 10000 في الدائن."
+        }
+      },
+      {
+        id: 3,
+        title: { en: "Task 3", ar: "المهمة 3" },
+        text: {
+          en: "Set the debit line for the vendor payable with the same amount.",
+          ar: "حدّد سطر المدين لحساب المورد بنفس المبلغ."
+        },
+        highlight: ["line1Account", "line1Partner", "line1Debit"],
+        unlock: ["line1Account", "line1Partner", "line1Debit"],
+        validate: (state) => state.lines[1].account === "Accounts Payable" && state.lines[1].partner === "Vendor" && Number(state.lines[1].debit) === 10000,
+        success: {
+          en: "Correct. Debiting Accounts Payable clears the liability to the vendor.",
+          ar: "صحيح. تسجيل حساب المورد مدينًا يعني تسوية الالتزام المستحق عليه."
+        },
+        hint: {
+          en: "Use Accounts Payable + Vendor on line 2, and set Debit to 10000.",
+          ar: "استخدم Accounts Payable مع Vendor في السطر الثاني، والمدين 10000."
+        }
+      },
+      {
+        id: 4,
+        title: { en: "Task 4", ar: "المهمة 4" },
+        text: {
+          en: "Add a reference for this payment.",
+          ar: "أضف مرجعًا لهذه الدفعة."
+        },
+        highlight: ["reference"],
+        unlock: ["reference"],
+        validate: (state) => state.reference.trim().length > 0,
+        success: {
+          en: "Good. A clear reference helps auditability and future tracking.",
+          ar: "جيد. المرجع الواضح يساعد في التدقيق والمتابعة لاحقًا."
+        },
+        hint: {
+          en: "Enter a short reference, such as invoice or payment note.",
+          ar: "أدخل مرجعًا مختصرًا مثل رقم فاتورة أو ملاحظة دفع."
+        }
+      },
+      {
+        id: 5,
+        title: { en: "Task 5", ar: "المهمة 5" },
+        text: {
+          en: "Ensure total debit equals total credit, both 10000.",
+          ar: "تأكد أن إجمالي المدين يساوي إجمالي الدائن وكلاهما 10000."
+        },
+        highlight: ["line0Credit", "line1Debit"],
+        unlock: ["line0Credit", "line1Debit"],
+        validate: (state) => {
+          const totals = getTotals(state);
+          return totals.debit === 10000 && totals.credit === 10000 && totals.debit === totals.credit;
+        },
+        success: {
+          en: "Perfect. Balanced entries keep the ledger mathematically accurate.",
+          ar: "ممتاز. توازن القيود يضمن دقة الدفاتر محاسبيًا."
+        },
+        hint: {
+          en: "Review debit/credit amounts until both totals show 10000.",
+          ar: "راجع مبالغ المدين والدائن حتى يظهر الإجمالي 10000 لكل منهما."
+        }
+      },
+      {
+        id: 6,
+        title: { en: "Task 6", ar: "المهمة 6" },
+        text: {
+          en: "Click Post Entry to finalize the journal entry.",
+          ar: "اضغط ترحيل القيد لإتمام قيد اليومية."
+        },
+        highlight: ["postBtn"],
+        unlock: ["postBtn"],
+        validate: (state) => state.posted === true,
+        success: {
+          en: "Entry posted. This records the transaction in the accounting books.",
+          ar: "تم ترحيل القيد. هكذا تُسجَّل العملية رسميًا في الدفاتر."
+        },
+        hint: {
+          en: "Posting is available only after all prior tasks are complete and totals are balanced.",
+          ar: "الترحيل متاح فقط بعد إكمال المهام السابقة وتوازن الإجماليات."
+        }
+      }
+    ];
+
+    let currentTaskIndex = 0;
+    let lang = "en";
+    let score = 0;
+    let awaitingNext = false;
+    let completedSteps = [];
+
+    const ids = [
+      "journal", "date", "reference", "line0Account", "line0Partner", "line0Label", "line0Debit", "line0Credit",
+      "line1Account", "line1Partner", "line1Label", "line1Debit", "line1Credit", "postBtn"
+    ];
+
+    const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+    const stepCounter = document.getElementById("stepCounter");
+    const progressFill = document.getElementById("progressFill");
+    const taskTitle = document.getElementById("taskTitle");
+    const taskText = document.getElementById("taskText");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const totalDebit = document.getElementById("totalDebit");
+    const totalCredit = document.getElementById("totalCredit");
+    const restartBtn = document.getElementById("restartBtn");
+    const langSelect = document.getElementById("langSelect");
+    const simulatorArea = document.getElementById("simulatorArea");
+    const completionArea = document.getElementById("completionArea");
+
+    function t(key) {
+      return dictionary[lang][key] || key;
+    }
+
+    function getTotals(state) {
+      const debit = state.lines.reduce((sum, line) => sum + (Number(line.debit) || 0), 0);
+      const credit = state.lines.reduce((sum, line) => sum + (Number(line.credit) || 0), 0);
+      return { debit, credit };
+    }
+
+    function refreshFormState() {
+      formState.journal = el.journal.value;
+      formState.date = el.date.value;
+      formState.reference = el.reference.value;
+      formState.lines[0] = {
+        account: el.line0Account.value,
+        partner: el.line0Partner.value,
+        label: el.line0Label.value,
+        debit: Number(el.line0Debit.value) || 0,
+        credit: Number(el.line0Credit.value) || 0,
+      };
+      formState.lines[1] = {
+        account: el.line1Account.value,
+        partner: el.line1Partner.value,
+        label: el.line1Label.value,
+        debit: Number(el.line1Debit.value) || 0,
+        credit: Number(el.line1Credit.value) || 0,
+      };
+      updateTotals();
+    }
+
+    function updateTotals() {
+      const totals = getTotals(formState);
+      totalDebit.textContent = totals.debit.toFixed(2);
+      totalCredit.textContent = totals.credit.toFixed(2);
+    }
+
+    function clearHighlights() {
+      ids.forEach(id => el[id]?.classList.remove("highlight"));
+    }
+
+    function lockFieldsForStep() {
+      const task = tasks[currentTaskIndex];
+      ids.forEach(id => {
+        if (!el[id]) return;
+        const canEdit = task.unlock.includes(id) || id === "journal";
+        el[id].disabled = !canEdit;
+      });
+      if (task.id === 6) {
+        const totals = getTotals(formState);
+        el.postBtn.disabled = !(currentTaskIndex === 5 && totals.debit === totals.credit && totals.debit === 10000);
+      }
+    }
+
+    function renderTask() {
+      if (currentTaskIndex >= tasks.length) {
+        showCompletion();
+        return;
+      }
+
+      const task = tasks[currentTaskIndex];
+      const progressPercent = (currentTaskIndex / tasks.length) * 100;
+      stepCounter.textContent = `${t("step")} ${currentTaskIndex + 1} ${t("of")} ${tasks.length}`;
+      progressFill.style.width = `${progressPercent}%`;
+      taskTitle.textContent = `${task.title[lang]}:`;
+      taskText.textContent = task.text[lang];
+      feedbackBox.innerHTML = "";
+      awaitingNext = false;
+
+      clearHighlights();
+      task.highlight.forEach(id => el[id]?.classList.add("highlight"));
+      lockFieldsForStep();
+    }
+
+    function showFeedback(success, message) {
+      const box = document.createElement("div");
+      box.className = `feedback ${success ? "success" : "error"}`;
+      box.innerHTML = `<strong>${success ? t("success") : t("error")}</strong><span>${message}</span>`;
+
+      if (success) {
+        const btn = document.createElement("button");
+        btn.textContent = t("nextTask");
+        btn.style.marginTop = ".65rem";
+        btn.addEventListener("click", () => {
+          currentTaskIndex += 1;
+          renderTask();
+        });
+        box.appendChild(btn);
+      }
+
+      feedbackBox.innerHTML = "";
+      feedbackBox.appendChild(box);
+    }
+
+    function tryValidateCurrentTask(triggeredByPost = false) {
+      if (awaitingNext) return;
+      refreshFormState();
+      const task = tasks[currentTaskIndex];
+
+      if (task.id === 6 && triggeredByPost) {
+        const totals = getTotals(formState);
+        if (totals.debit !== totals.credit || totals.debit !== 10000 || completedSteps.length < 5) {
+          showFeedback(false, task.hint[lang]);
+          return;
+        }
+        formState.posted = true;
+      }
+
+      if (task.validate(formState)) {
+        awaitingNext = true;
+        if (!completedSteps.includes(task.id)) {
+          completedSteps.push(task.id);
+          score += 1;
+        }
+        showFeedback(true, task.success[lang]);
+      } else {
+        showFeedback(false, task.hint[lang]);
+      }
+
+      lockFieldsForStep();
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll("[data-i18n]").forEach(node => {
+        node.textContent = t(node.dataset.i18n);
+      });
+      el.reference.placeholder = lang === "ar" ? "مثال: دفعة مورد" : "e.g. Vendor payment";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      renderTask();
+    }
+
+    function showCompletion() {
+      simulatorArea.hidden = true;
+      completionArea.hidden = false;
+      progressFill.style.width = "100%";
+      stepCounter.textContent = `${t("step")} ${tasks.length} ${t("of")} ${tasks.length}`;
+
+      const points = `${score}/${tasks.length}`;
+      const items = tasks.map(task => `<li>${task.title[lang]} - ${task.text[lang]}</li>`).join("");
+      completionArea.innerHTML = `
+        <h2>${t("completed")}</h2>
+        <p><strong>${t("score")}:</strong> ${points}</p>
+        <div class="summary">
+          <strong>${t("summaryTitle")}</strong>
+          <ul>${items}</ul>
+        </div>
+        <button id="restartFromEnd" style="margin-top:1rem;">${t("restart")}</button>
+      `;
+      document.getElementById("restartFromEnd").addEventListener("click", resetAll);
+    }
+
+    function resetAll() {
+      currentTaskIndex = 0;
+      score = 0;
+      awaitingNext = false;
+      completedSteps = [];
+      formState.posted = false;
+      el.date.value = "";
+      el.reference.value = "";
+      el.journal.value = "Miscellaneous";
+      ["line0Account","line0Partner","line0Label","line0Debit","line0Credit","line1Account","line1Partner","line1Label","line1Debit","line1Credit"].forEach(id => {
+        el[id].value = "";
+      });
+      simulatorArea.hidden = false;
+      completionArea.hidden = true;
+      refreshFormState();
+      renderTask();
+    }
+
+    ids.forEach(id => {
+      if (!el[id]) return;
+      const eventName = id === "postBtn" ? "click" : "input";
+      el[id].addEventListener(eventName, (e) => {
+        if (id === "postBtn") {
+          e.preventDefault();
+          tryValidateCurrentTask(true);
+        } else {
+          refreshFormState();
+          if (!awaitingNext) {
+            tryValidateCurrentTask(false);
+          }
+        }
+      });
+    });
+
+    langSelect.addEventListener("change", () => {
+      lang = langSelect.value;
+      applyTranslations();
+    });
+
+    restartBtn.addEventListener("click", resetAll);
+
+    refreshFormState();
+    applyTranslations();
+  </script>
+</body>
+</html>
