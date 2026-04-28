@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odoo Journal Entry Training Simulator</title>
+  <style>
+    :root {
+      --odoo-purple: #714b67;
+      --odoo-purple-dark: #5f3f57;
+      --odoo-bg: #f5f6f8;
+      --odoo-card: #ffffff;
+      --odoo-text: #2f2f2f;
+      --odoo-muted: #6b7280;
+      --odoo-border: #d9dce3;
+      --odoo-accent: #875a7b;
+      --success: #2e7d32;
+      --success-bg: #e9f7ec;
+      --error: #c62828;
+      --error-bg: #ffebee;
+      --shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--odoo-bg);
+      color: var(--odoo-text);
+      font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .topbar {
+      background: var(--odoo-purple);
+      color: #fff;
+      padding: 0.7rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar .app-name {
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .topbar .training-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 1rem auto;
+      padding: 0 1rem 1.5rem;
+    }
+
+    .breadcrumb {
+      color: var(--odoo-muted);
+      font-size: 0.9rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--odoo-card);
+      border: 1px solid var(--odoo-border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .entry-card {
+      padding: 1rem;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: .8rem;
+    }
+
+    .entry-title {
+      font-size: 1.4rem;
+      margin: 0;
+      color: #111827;
+    }
+
+    .status-track {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.9rem;
+      color: var(--odoo-muted);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      border-radius: 999px;
+      border: 1px solid var(--odoo-border);
+      padding: 0.2rem 0.5rem;
+      background: #f8f8fa;
+    }
+
+    .status-pill.active {
+      color: #fff;
+      border-color: transparent;
+      background: var(--odoo-purple);
+    }
+
+    .entry-buttons {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    button, select, input {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--odoo-border);
+      padding: 0.5rem 0.65rem;
+      background: #fff;
+      transition: all .18s ease;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--odoo-purple);
+      color: #fff;
+      border-color: var(--odoo-purple);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--odoo-purple-dark);
+      border-color: var(--odoo-purple);
+    }
+
+    button:hover:not(:disabled) { filter: brightness(0.96); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(113, 75, 103, 0.15);
+      border-color: var(--odoo-accent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: .8rem;
+      margin-bottom: .9rem;
+    }
+
+    .field { display: grid; gap: 0.35rem; }
+    .field label { font-size: .88rem; color: #4b5563; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--odoo-border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+      font-size: .92rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--odoo-border);
+      padding: 0.45rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8f9fb;
+      color: #4b5563;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    td input, td select { width: 100%; }
+
+    .line-actions {
+      margin-top: .7rem;
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+
+    .totals {
+      margin-top: .8rem;
+      display: flex;
+      justify-content: flex-end;
+      gap: 1.2rem;
+      font-weight: 700;
+      color: #374151;
+      flex-wrap: wrap;
+    }
+
+    .training-panel {
+      padding: 1rem;
+      position: sticky;
+      top: 4rem;
+    }
+
+    .training-panel h2 {
+      margin: 0 0 .6rem;
+      color: var(--odoo-purple-dark);
+      font-size: 1.1rem;
+    }
+
+    .step-line { font-weight: 700; margin-bottom: .35rem; }
+
+    .task-instruction {
+      background: #f9f7fa;
+      border: 1px solid #eadfec;
+      border-radius: 10px;
+      padding: .65rem;
+      min-height: 90px;
+      margin-bottom: .7rem;
+    }
+
+    .panel-buttons {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.7rem;
+    }
+
+    .hint-box, .result-box {
+      border-radius: 10px;
+      border: 1px solid;
+      padding: 0.65rem;
+      margin-bottom: .65rem;
+      display: none;
+      animation: fadeIn .18s ease;
+      font-size: .92rem;
+    }
+
+    .hint-box {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #5b21b6;
+    }
+
+    .result-success {
+      background: var(--success-bg);
+      border-color: #a5d6a7;
+      color: var(--success);
+    }
+
+    .result-error {
+      background: var(--error-bg);
+      border-color: #ef9a9a;
+      color: var(--error);
+    }
+
+    .progress {
+      margin-top: .55rem;
+      height: 10px;
+      border-radius: 999px;
+      background: #eceff4;
+      overflow: hidden;
+    }
+
+    .progress > div {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--odoo-purple), #a27498);
+      transition: width .3s ease;
+    }
+
+    .highlight {
+      box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.25);
+      border-color: var(--odoo-purple) !important;
+      background: #fffafd;
+    }
+
+    .guide-tooltip {
+      position: fixed;
+      background: #111827;
+      color: #fff;
+      border-radius: 8px;
+      padding: .38rem .55rem;
+      font-size: .8rem;
+      z-index: 30;
+      pointer-events: none;
+      max-width: 220px;
+      box-shadow: var(--shadow);
+    }
+
+    .toast-area {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      display: grid;
+      gap: .45rem;
+      z-index: 40;
+    }
+
+    .toast {
+      border-radius: 10px;
+      border: 1px solid;
+      padding: .65rem .8rem;
+      min-width: 260px;
+      box-shadow: var(--shadow);
+      animation: fadeIn .2s ease;
+      font-size: .9rem;
+    }
+
+    .toast.success { background: var(--success-bg); color: var(--success); border-color: #a5d6a7; }
+    .toast.error { background: var(--error-bg); color: var(--error); border-color: #ef9a9a; }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .training-panel { position: static; }
+    }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="app-name">Accounting</div>
+    <div class="training-controls">
+      <button id="restartTraining" class="btn-secondary">Restart Training</button>
+      <button id="fillDemo" class="btn-secondary">Fill Demo Data</button>
+      <button id="clearLines" class="btn-secondary">Clear Lines</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="breadcrumb">Accounting / Journal Entries / MISC/2026/01/0031</div>
+
+    <div class="layout">
+      <section class="card entry-card">
+        <div class="title-row">
+          <h1 class="entry-title">MISC/2026/01/0031</h1>
+          <div class="status-track">
+            <span id="draftPill" class="status-pill active">Draft</span>
+            <span>→</span>
+            <span id="postedPill" class="status-pill">Posted</span>
+          </div>
+        </div>
+
+        <div class="entry-buttons">
+          <button id="postBtn" class="btn-primary">Post</button>
+          <button id="resetDraftBtn" class="btn-secondary">Reset to Draft</button>
+          <button id="printBtn">Print</button>
+          <button id="actionBtn">Action</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="journal">Journal</label>
+            <select id="journal">
+              <option>Miscellaneous</option>
+              <option>Bank</option>
+              <option>Purchase</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accountingDate">Accounting Date</label>
+            <input id="accountingDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="reference">Reference</label>
+            <input id="reference" type="text" placeholder="Vendor Payment Training" />
+          </div>
+          <div class="field">
+            <label for="company">Company</label>
+            <select id="company">
+              <option>My Company (San Francisco)</option>
+              <option>My Company (Dubai)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="partner">Partner</label>
+            <select id="partner">
+              <option value=""></option>
+              <option>Vendor</option>
+              <option>Customer</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option>USD</option>
+              <option>EUR</option>
+              <option>AED</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Partner</th>
+                <th>Label</th>
+                <th>Debit</th>
+                <th>Credit</th>
+                <th>Tax Grids</th>
+                <th>Analytic Distribution</th>
+              </tr>
+            </thead>
+            <tbody id="linesBody"></tbody>
+          </table>
+        </div>
+
+        <div class="line-actions">
+          <button id="addLineBtn">Add Line</button>
+        </div>
+
+        <div class="totals">
+          <span>Total Debit: <span id="totalDebit">0.00</span></span>
+          <span>Total Credit: <span id="totalCredit">0.00</span></span>
+        </div>
+      </section>
+
+      <aside class="card training-panel">
+        <h2>Training Workflow</h2>
+        <div class="step-line" id="taskCounter">Task 1 of 9</div>
+        <div class="task-instruction" id="taskInstruction"></div>
+
+        <div class="panel-buttons">
+          <button id="hintBtn">Hint</button>
+          <button id="checkBtn" class="btn-primary">Check</button>
+          <button id="nextBtn" class="btn-secondary" disabled>Next Task</button>
+        </div>
+
+        <div id="hintBox" class="hint-box"></div>
+        <div id="resultBox" class="result-box"></div>
+
+        <div class="progress">
+          <div id="progressFill"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toastArea" class="toast-area"></div>
+  <div id="guideTooltip" class="guide-tooltip" hidden></div>
+
+  <script>
+    // ---------- State ----------
+    const today = new Date().toISOString().slice(0, 10);
+
+    const state = {
+      status: "Draft",
+      fields: {
+        journal: "Miscellaneous",
+        accountingDate: "",
+        reference: "",
+        company: "My Company (San Francisco)",
+        partner: "",
+        currency: "USD"
+      },
+      lines: [],
+      currentTask: 0,
+      unlockedNext: false,
+      completedTaskIds: new Set()
+    };
+
+    // Extensible task model for future lessons.
+    const tasks = [
+      {
+        id: 1,
+        instruction: "Task 1: Change Accounting Date to today.",
+        hint: "Open Accounting Date and pick today's date.",
+        selector: "#accountingDate",
+        validate: s => s.fields.accountingDate === today,
+        success: "Great. The accounting date now matches today."
+      },
+      {
+        id: 2,
+        instruction: "Task 2: Enter Reference as 'Vendor Payment Training'.",
+        hint: "Type exactly: Vendor Payment Training",
+        selector: "#reference",
+        validate: s => s.fields.reference.trim() === "Vendor Payment Training",
+        success: "Perfect reference text entered."
+      },
+      {
+        id: 3,
+        instruction: "Task 3: In line 1, set Account to 'Accounts Payable'.",
+        hint: "Use the first line Account dropdown.",
+        selector: "[data-line='0'][data-field='account']",
+        validate: s => s.lines[0] && s.lines[0].account === "Accounts Payable",
+        success: "Line 1 account is correct."
+      },
+      {
+        id: 4,
+        instruction: "Task 4: Enter Credit 1,000.00 in line 1.",
+        hint: "Put 1000 in the Credit column for line 1.",
+        selector: "[data-line='0'][data-field='credit']",
+        validate: s => s.lines[0] && Number(s.lines[0].credit) === 1000,
+        success: "Credit amount is correct on line 1."
+      },
+      {
+        id: 5,
+        instruction: "Task 5: Add a second journal item line.",
+        hint: "Click Add Line once.",
+        selector: "#addLineBtn",
+        validate: s => s.lines.length >= 2,
+        success: "Second line added successfully."
+      },
+      {
+        id: 6,
+        instruction: "Task 6: In line 2, set Account to 'Bank'.",
+        hint: "Set the second row account to Bank.",
+        selector: "[data-line='1'][data-field='account']",
+        validate: s => s.lines[1] && s.lines[1].account === "Bank",
+        success: "Line 2 account is correct."
+      },
+      {
+        id: 7,
+        instruction: "Task 7: Enter Debit 1,000.00 in line 2.",
+        hint: "Put 1000 in Debit for the second row.",
+        selector: "[data-line='1'][data-field='debit']",
+        validate: s => s.lines[1] && Number(s.lines[1].debit) === 1000,
+        success: "Debit amount is correct on line 2."
+      },
+      {
+        id: 8,
+        instruction: "Task 8: Confirm total debit equals total credit.",
+        hint: "Totals must both be 1000.00 and equal.",
+        selector: ".totals",
+        validate: s => {
+          const t = calculateTotals();
+          return t.debit === t.credit && t.debit === 1000;
+        },
+        success: "Entry is balanced: total debit equals total credit."
+      },
+      {
+        id: 9,
+        instruction: "Task 9: Click Post.",
+        hint: "Click Post after entry is balanced.",
+        selector: "#postBtn",
+        validate: s => s.status === "Posted",
+        success: "Excellent. Status changed from Draft to Posted."
+      }
+    ];
+
+    // ---------- Elements ----------
+    const els = {
+      journal: document.getElementById("journal"),
+      accountingDate: document.getElementById("accountingDate"),
+      reference: document.getElementById("reference"),
+      company: document.getElementById("company"),
+      partner: document.getElementById("partner"),
+      currency: document.getElementById("currency"),
+      postBtn: document.getElementById("postBtn"),
+      resetDraftBtn: document.getElementById("resetDraftBtn"),
+      printBtn: document.getElementById("printBtn"),
+      actionBtn: document.getElementById("actionBtn"),
+      addLineBtn: document.getElementById("addLineBtn"),
+      clearLines: document.getElementById("clearLines"),
+      fillDemo: document.getElementById("fillDemo"),
+      restartTraining: document.getElementById("restartTraining"),
+      linesBody: document.getElementById("linesBody"),
+      totalDebit: document.getElementById("totalDebit"),
+      totalCredit: document.getElementById("totalCredit"),
+      draftPill: document.getElementById("draftPill"),
+      postedPill: document.getElementById("postedPill"),
+      taskCounter: document.getElementById("taskCounter"),
+      taskInstruction: document.getElementById("taskInstruction"),
+      hintBtn: document.getElementById("hintBtn"),
+      checkBtn: document.getElementById("checkBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      hintBox: document.getElementById("hintBox"),
+      resultBox: document.getElementById("resultBox"),
+      progressFill: document.getElementById("progressFill"),
+      toastArea: document.getElementById("toastArea"),
+      guideTooltip: document.getElementById("guideTooltip")
+    };
+
+    function createEmptyLine() {
+      return {
+        account: "",
+        partner: "",
+        label: "",
+        debit: "",
+        credit: "",
+        taxGrids: "",
+        analyticDistribution: ""
+      };
+    }
+
+    function calculateTotals() {
+      const debit = state.lines.reduce((sum, line) => sum + (Number(line.debit) || 0), 0);
+      const credit = state.lines.reduce((sum, line) => sum + (Number(line.credit) || 0), 0);
+      return { debit, credit };
+    }
+
+    function renderLines() {
+      els.linesBody.innerHTML = "";
+      state.lines.forEach((line, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <select data-line="${index}" data-field="account">
+              <option value=""></option>
+              <option ${line.account === "Accounts Payable" ? "selected" : ""}>Accounts Payable</option>
+              <option ${line.account === "Bank" ? "selected" : ""}>Bank</option>
+              <option ${line.account === "Miscellaneous" ? "selected" : ""}>Miscellaneous</option>
+            </select>
+          </td>
+          <td>
+            <select data-line="${index}" data-field="partner">
+              <option value=""></option>
+              <option ${line.partner === "Vendor" ? "selected" : ""}>Vendor</option>
+              <option ${line.partner === "Customer" ? "selected" : ""}>Customer</option>
+            </select>
+          </td>
+          <td><input data-line="${index}" data-field="label" value="${escapeHtml(line.label)}" /></td>
+          <td><input type="number" step="0.01" min="0" data-line="${index}" data-field="debit" value="${line.debit}" /></td>
+          <td><input type="number" step="0.01" min="0" data-line="${index}" data-field="credit" value="${line.credit}" /></td>
+          <td><input data-line="${index}" data-field="taxGrids" value="${escapeHtml(line.taxGrids)}" /></td>
+          <td><input data-line="${index}" data-field="analyticDistribution" value="${escapeHtml(line.analyticDistribution)}" /></td>
+        `;
+        els.linesBody.appendChild(tr);
+      });
+      bindLineInputs();
+      renderGuidance();
+      renderTotals();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function bindLineInputs() {
+      els.linesBody.querySelectorAll("[data-line][data-field]").forEach(input => {
+        input.addEventListener("input", () => {
+          const idx = Number(input.dataset.line);
+          const field = input.dataset.field;
+          state.lines[idx][field] = input.value;
+          renderTotals();
+        });
+      });
+    }
+
+    function syncTopFields() {
+      state.fields.journal = els.journal.value;
+      state.fields.accountingDate = els.accountingDate.value;
+      state.fields.reference = els.reference.value;
+      state.fields.company = els.company.value;
+      state.fields.partner = els.partner.value;
+      state.fields.currency = els.currency.value;
+    }
+
+    function renderTotals() {
+      const totals = calculateTotals();
+      els.totalDebit.textContent = totals.debit.toFixed(2);
+      els.totalCredit.textContent = totals.credit.toFixed(2);
+    }
+
+    function setStatus(status) {
+      state.status = status;
+      const isPosted = status === "Posted";
+      els.draftPill.classList.toggle("active", !isPosted);
+      els.postedPill.classList.toggle("active", isPosted);
+    }
+
+    function showToast(type, message) {
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      els.toastArea.appendChild(toast);
+      setTimeout(() => toast.remove(), 2400);
+    }
+
+    function setResult(type, message) {
+      els.resultBox.style.display = "block";
+      els.resultBox.className = `result-box ${type === "success" ? "result-success" : "result-error"}`;
+      els.resultBox.textContent = message;
+    }
+
+    function clearResultPanels() {
+      els.hintBox.style.display = "none";
+      els.resultBox.style.display = "none";
+      els.resultBox.textContent = "";
+    }
+
+    function getCurrentTask() {
+      return tasks[state.currentTask];
+    }
+
+    function clearHighlight() {
+      document.querySelectorAll(".highlight").forEach(node => node.classList.remove("highlight"));
+      els.guideTooltip.hidden = true;
+      els.guideTooltip.textContent = "";
+    }
+
+    function renderGuidance() {
+      clearHighlight();
+      const task = getCurrentTask();
+      if (!task) return;
+
+      const target = document.querySelector(task.selector);
+      if (!target) return;
+
+      target.classList.add("highlight");
+      const rect = target.getBoundingClientRect();
+      els.guideTooltip.hidden = false;
+      els.guideTooltip.textContent = "Edit this field for current task";
+
+      let top = rect.top - 36;
+      if (top < 8) top = rect.bottom + 6;
+      let left = rect.left;
+      if (left + 240 > window.innerWidth) left = window.innerWidth - 250;
+      els.guideTooltip.style.top = `${top}px`;
+      els.guideTooltip.style.left = `${Math.max(8, left)}px`;
+    }
+
+    function updateTrainingPanel() {
+      const task = getCurrentTask();
+      if (!task) {
+        els.taskCounter.textContent = "Training Complete";
+        els.taskInstruction.textContent = "All tasks completed. Great work!";
+        els.checkBtn.disabled = true;
+        els.nextBtn.disabled = true;
+        els.progressFill.style.width = "100%";
+        clearHighlight();
+        return;
+      }
+
+      els.taskCounter.textContent = `Task ${state.currentTask + 1} of ${tasks.length}`;
+      els.taskInstruction.textContent = task.instruction;
+      els.nextBtn.disabled = !state.unlockedNext;
+      const progress = (state.currentTask / tasks.length) * 100;
+      els.progressFill.style.width = `${progress}%`;
+      renderGuidance();
+    }
+
+    function checkCurrentTask() {
+      syncTopFields();
+      const task = getCurrentTask();
+      if (!task) return;
+
+      const valid = task.validate(state);
+      if (valid) {
+        state.unlockedNext = true;
+        state.completedTaskIds.add(task.id);
+        setResult("success", task.success);
+        showToast("success", "Task completed successfully.");
+      } else {
+        state.unlockedNext = false;
+        setResult("error", "Not correct yet. Click Hint for guidance.");
+        showToast("error", "Validation failed. Please fix the current task.");
+      }
+      updateTrainingPanel();
+    }
+
+    function nextTask() {
+      if (!state.unlockedNext) return;
+      state.currentTask += 1;
+      state.unlockedNext = false;
+      clearResultPanels();
+      updateTrainingPanel();
+    }
+
+    function addLine() {
+      state.lines.push(createEmptyLine());
+      renderLines();
+    }
+
+    function clearJournalLines() {
+      state.lines = [createEmptyLine()];
+      renderLines();
+      showToast("success", "Journal lines cleared.");
+    }
+
+    function fillDemoData() {
+      state.fields.accountingDate = today;
+      state.fields.reference = "Vendor Payment Training";
+      state.fields.partner = "Vendor";
+      els.accountingDate.value = today;
+      els.reference.value = "Vendor Payment Training";
+      els.partner.value = "Vendor";
+
+      state.lines = [
+        {
+          account: "Accounts Payable",
+          partner: "Vendor",
+          label: "Vendor settlement",
+          debit: "",
+          credit: "1000",
+          taxGrids: "",
+          analyticDistribution: ""
+        },
+        {
+          account: "Bank",
+          partner: "Vendor",
+          label: "Bank transfer",
+          debit: "1000",
+          credit: "",
+          taxGrids: "",
+          analyticDistribution: ""
+        }
+      ];
+      renderLines();
+      showToast("success", "Demo data filled.");
+    }
+
+    function restartTraining() {
+      state.currentTask = 0;
+      state.unlockedNext = false;
+      state.completedTaskIds.clear();
+      clearResultPanels();
+      setStatus("Draft");
+
+      els.journal.value = "Miscellaneous";
+      els.accountingDate.value = "";
+      els.reference.value = "";
+      els.company.value = "My Company (San Francisco)";
+      els.partner.value = "";
+      els.currency.value = "USD";
+
+      state.fields = {
+        journal: "Miscellaneous",
+        accountingDate: "",
+        reference: "",
+        company: "My Company (San Francisco)",
+        partner: "",
+        currency: "USD"
+      };
+
+      state.lines = [createEmptyLine()];
+      renderLines();
+      updateTrainingPanel();
+      showToast("success", "Training restarted.");
+    }
+
+    function tryPost() {
+      const totals = calculateTotals();
+      if (totals.debit !== totals.credit || totals.debit === 0) {
+        showToast("error", "Cannot post: journal entry is not balanced.");
+        return;
+      }
+      setStatus("Posted");
+      showToast("success", "Journal entry posted.");
+      updateTrainingPanel();
+    }
+
+    // ---------- Events ----------
+    ["journal", "accountingDate", "reference", "company", "partner", "currency"].forEach(id => {
+      els[id].addEventListener("input", syncTopFields);
+    });
+
+    els.addLineBtn.addEventListener("click", addLine);
+    els.clearLines.addEventListener("click", clearJournalLines);
+    els.fillDemo.addEventListener("click", fillDemoData);
+    els.restartTraining.addEventListener("click", restartTraining);
+
+    els.postBtn.addEventListener("click", tryPost);
+    els.resetDraftBtn.addEventListener("click", () => {
+      setStatus("Draft");
+      showToast("success", "Status reset to Draft.");
+      updateTrainingPanel();
+    });
+    els.printBtn.addEventListener("click", () => showToast("success", "Print action (demo)."));
+    els.actionBtn.addEventListener("click", () => showToast("success", "Action menu (demo)."));
+
+    els.hintBtn.addEventListener("click", () => {
+      const task = getCurrentTask();
+      if (!task) return;
+      els.hintBox.style.display = "block";
+      els.hintBox.textContent = task.hint;
+    });
+
+    els.checkBtn.addEventListener("click", checkCurrentTask);
+    els.nextBtn.addEventListener("click", nextTask);
+    window.addEventListener("resize", renderGuidance);
+    window.addEventListener("scroll", renderGuidance, true);
+
+    // ---------- Init ----------
+    restartTraining();
+  </script>
+</body>
+</html>
