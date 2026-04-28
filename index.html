@@ -1,664 +1,762 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Odoo Journal Entry Training Simulator</title>
+  <title>Odoo-Style Training Simulator</title>
   <style>
+    /*
+      CSS tuning area:
+      - Adjust spacing/colors/shadows here to move closer to pixel-reference screenshots later.
+      - Keep class naming stable so form renderers remain simple to extend.
+    */
     :root {
-      --odoo-purple: #714b67;
-      --odoo-purple-dark: #5f3f57;
-      --odoo-bg: #f5f6f8;
-      --odoo-card: #ffffff;
-      --odoo-text: #2f2f2f;
-      --odoo-muted: #6b7280;
-      --odoo-border: #d9dce3;
-      --odoo-accent: #875a7b;
-      --success: #2e7d32;
-      --success-bg: #e9f7ec;
-      --error: #c62828;
-      --error-bg: #ffebee;
-      --shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+      --o-purple: #714b67;
+      --o-purple-2: #875a7b;
+      --o-bg: #f2f3f5;
+      --o-card: #fff;
+      --o-border: #dfe3e8;
+      --o-text: #1f2937;
+      --o-muted: #6b7280;
+      --o-success: #2e7d32;
+      --o-success-bg: #e8f5e9;
+      --o-error: #c62828;
+      --o-error-bg: #ffebee;
+      --o-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.05);
     }
 
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      background: var(--odoo-bg);
-      color: var(--odoo-text);
-      font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--o-bg);
+      color: var(--o-text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
     }
 
     .topbar {
-      background: var(--odoo-purple);
-      color: #fff;
-      padding: 0.7rem 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
       position: sticky;
       top: 0;
-      z-index: 20;
-      box-shadow: var(--shadow);
-    }
-
-    .topbar .app-name {
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-
-    .topbar .training-controls {
+      z-index: 40;
       display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .8rem;
+      padding: .55rem .9rem;
+      color: #fff;
+      background: var(--o-purple);
+      box-shadow: var(--o-shadow);
     }
-
-    .container {
-      max-width: 1300px;
-      margin: 1rem auto;
-      padding: 0 1rem 1.5rem;
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: .7rem; }
+    .topbar .brand { font-weight: 700; }
+    .topbar .module-links { color: #efe7ec; font-size: .9rem; }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
+      display: grid; place-items: center; font-size: .78rem; color: #fff; background: transparent;
     }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: #c8a7bd; color: #3e2a38; display: grid; place-items: center; font-weight: 700; }
 
-    .breadcrumb {
-      color: var(--odoo-muted);
-      font-size: 0.9rem;
-      margin-bottom: 0.6rem;
+    .container { max-width: 1420px; margin: 1rem auto; padding: 0 .9rem 1.2rem; }
+
+    .search-row {
+      display: flex; align-items: center; gap: .65rem;
+      background: var(--o-card); border: 1px solid var(--o-border); border-radius: 10px;
+      padding: .55rem .65rem; box-shadow: 0 1px 2px rgba(0,0,0,.03);
     }
+    .search-row input { flex: 1; border: 0; outline: 0; font: inherit; }
 
-    .layout {
+    .menu-grid {
+      margin-top: .9rem;
       display: grid;
-      grid-template-columns: 1fr 360px;
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: .85rem;
+    }
+
+    .app-card {
+      background: var(--o-card);
+      border: 1px solid var(--o-border);
+      border-radius: 12px;
+      padding: .85rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      display: grid;
+      gap: .45rem;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .app-card:hover { transform: translateY(-1px); box-shadow: var(--o-shadow); }
+    .app-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .app-icon {
+      width: 34px; height: 34px; border-radius: 8px; background: #f0e8ed; color: var(--o-purple);
+      display: grid; place-items: center;
+    }
+    .badge {
+      font-size: .74rem; border-radius: 999px; padding: .2rem .46rem;
+      background: #eef2ff; color: #4338ca; border: 1px solid #dbeafe;
+    }
+    .title-ar { font-size: 1.04rem; font-weight: 700; }
+    .title-en { color: var(--o-muted); font-size: .88rem; }
+    .desc { font-size: .86rem; color: #4b5563; min-height: 34px; }
+    .steps { font-size: .82rem; color: var(--o-muted); }
+
+    button, input, select {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--o-border);
+      padding: .5rem .62rem;
+      background: #fff;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--o-purple); border-color: var(--o-purple); color: #fff; }
+    .btn-secondary { background: #fff; color: #503748; border-color: #b895ad; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: .85rem;
       align-items: start;
     }
 
-    .card {
-      background: var(--odoo-card);
-      border: 1px solid var(--odoo-border);
+    .page {
+      background: var(--o-card);
+      border: 1px solid var(--o-border);
       border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      padding: .82rem;
     }
 
-    .entry-card {
-      padding: 1rem;
-    }
+    .crumb { color: var(--o-muted); font-size: .85rem; margin-bottom: .35rem; }
+    .page-top { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 1.35rem; }
 
-    .title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: .8rem;
-    }
+    .action-row, .utility-row { display: flex; gap: .45rem; flex-wrap: wrap; margin: .6rem 0; }
+    .statusbar { display: inline-flex; gap: .3rem; align-items: center; color: var(--o-muted); font-size: .85rem; font-weight: 700; }
+    .status-pill { padding: .2rem .48rem; border-radius: 999px; border: 1px solid var(--o-border); background: #f9fafb; }
+    .status-pill.active { background: var(--o-purple); border-color: var(--o-purple); color: #fff; }
 
-    .entry-title {
-      font-size: 1.4rem;
-      margin: 0;
-      color: #111827;
-    }
-
-    .status-track {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-size: 0.9rem;
-      color: var(--odoo-muted);
-      font-weight: 600;
-    }
-
-    .status-pill {
-      border-radius: 999px;
-      border: 1px solid var(--odoo-border);
-      padding: 0.2rem 0.5rem;
-      background: #f8f8fa;
-    }
-
-    .status-pill.active {
-      color: #fff;
-      border-color: transparent;
-      background: var(--odoo-purple);
-    }
-
-    .entry-buttons {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
-    }
-
-    button, select, input {
-      font: inherit;
-      border-radius: 8px;
-      border: 1px solid var(--odoo-border);
-      padding: 0.5rem 0.65rem;
-      background: #fff;
-      transition: all .18s ease;
-    }
-
-    button {
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .btn-primary {
-      background: var(--odoo-purple);
-      color: #fff;
-      border-color: var(--odoo-purple);
-    }
-
-    .btn-secondary {
-      background: #fff;
-      color: var(--odoo-purple-dark);
-      border-color: var(--odoo-purple);
-    }
-
-    button:hover:not(:disabled) { filter: brightness(0.96); }
-    button:disabled { opacity: .6; cursor: not-allowed; }
-
-    input:focus, select:focus {
-      outline: 2px solid rgba(113, 75, 103, 0.15);
-      border-color: var(--odoo-accent);
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap: .8rem;
-      margin-bottom: .9rem;
-    }
-
-    .field { display: grid; gap: 0.35rem; }
-    .field label { font-size: .88rem; color: #4b5563; }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--odoo-border);
+    .sheet {
+      max-width: 980px;
+      margin: 0 auto;
+      border: 1px solid var(--o-border);
       border-radius: 10px;
+      background: #fff;
+      padding: .8rem;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 880px;
-      font-size: .92rem;
-    }
+    .fields-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .7rem; }
+    .field { display: grid; gap: .3rem; }
+    .field label { font-size: .82rem; color: var(--o-muted); }
 
-    th, td {
-      border-bottom: 1px solid var(--odoo-border);
-      padding: 0.45rem;
-      text-align: left;
-      vertical-align: middle;
-    }
+    .notebook-tabs { display: flex; gap: .35rem; margin-top: .7rem; border-bottom: 1px solid var(--o-border); }
+    .tab { padding: .45rem .7rem; border: 1px solid var(--o-border); border-bottom: 0; border-radius: 8px 8px 0 0; background: #f8fafc; font-size: .86rem; }
+    .tab.active { background: #fff; font-weight: 700; }
 
-    th {
-      background: #f8f9fb;
-      color: #4b5563;
-      font-weight: 600;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-    }
-
+    .tab-panel { padding-top: .6rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--o-border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: .9rem; }
+    th, td { border-bottom: 1px solid var(--o-border); padding: .42rem; text-align: left; }
+    th { background: #f8f9fb; color: #4b5563; font-weight: 700; }
     td input, td select { width: 100%; }
 
-    .line-actions {
+    .totals { margin-top: .55rem; display: flex; justify-content: flex-end; gap: 1rem; font-weight: 700; }
+    .tax-box { margin-top: .6rem; margin-left: auto; max-width: 240px; border: 1px solid var(--o-border); border-radius: 8px; padding: .55rem; font-size: .88rem; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+    .chatter { margin-top: .7rem; border: 1px solid var(--o-border); border-radius: 8px; background: #fafafa; padding: .6rem; font-size: .85rem; color: var(--o-muted); }
+
+    .list-view { border: 1px solid var(--o-border); border-radius: 8px; overflow: auto; }
+
+    .bank-layout { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .panel-box { border: 1px solid var(--o-border); border-radius: 8px; padding: .55rem; background: #fff; }
+
+    .modal-backdrop {
+      position: relative;
       margin-top: .7rem;
-      display: flex;
-      gap: .5rem;
-      flex-wrap: wrap;
+      background: rgba(17,24,39,.06);
+      border: 1px dashed #d1d5db;
+      border-radius: 10px;
+      padding: .7rem;
+      display: grid;
+      place-items: center;
+    }
+    .modal {
+      width: min(640px,100%);
+      background: #fff;
+      border: 1px solid var(--o-border);
+      border-radius: 10px;
+      box-shadow: var(--o-shadow);
+      padding: .75rem;
     }
 
-    .totals {
-      margin-top: .8rem;
-      display: flex;
-      justify-content: flex-end;
-      gap: 1.2rem;
-      font-weight: 700;
-      color: #374151;
-      flex-wrap: wrap;
-    }
-
-    .training-panel {
-      padding: 1rem;
+    .training-drawer {
       position: sticky;
-      top: 4rem;
+      top: 3.9rem;
+      background: var(--o-card);
+      border: 1px solid var(--o-border);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      padding: .8rem;
     }
+    .training-drawer h3 { margin: 0 0 .5rem; color: #503748; }
+    .task-box { border: 1px solid #e8dce5; background: #fcf9fb; border-radius: 8px; padding: .6rem; min-height: 92px; }
+    .helper-actions { display: flex; gap: .45rem; flex-wrap: wrap; margin: .6rem 0; }
+    .hint, .feedback { display: none; border: 1px solid; border-radius: 8px; padding: .52rem; margin-bottom: .5rem; font-size: .88rem; }
+    .hint { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+    .feedback.ok { display: block; background: var(--o-success-bg); border-color: #a5d6a7; color: var(--o-success); }
+    .feedback.err { display: block; background: var(--o-error-bg); border-color: #ef9a9a; color: var(--o-error); }
 
-    .training-panel h2 {
-      margin: 0 0 .6rem;
-      color: var(--odoo-purple-dark);
-      font-size: 1.1rem;
-    }
-
-    .step-line { font-weight: 700; margin-bottom: .35rem; }
-
-    .task-instruction {
-      background: #f9f7fa;
-      border: 1px solid #eadfec;
-      border-radius: 10px;
-      padding: .65rem;
-      min-height: 90px;
-      margin-bottom: .7rem;
-    }
-
-    .panel-buttons {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 0.7rem;
-    }
-
-    .hint-box, .result-box {
-      border-radius: 10px;
-      border: 1px solid;
-      padding: 0.65rem;
-      margin-bottom: .65rem;
-      display: none;
-      animation: fadeIn .18s ease;
-      font-size: .92rem;
-    }
-
-    .hint-box {
-      background: #f5f3ff;
-      border-color: #ddd6fe;
-      color: #5b21b6;
-    }
-
-    .result-success {
-      background: var(--success-bg);
-      border-color: #a5d6a7;
-      color: var(--success);
-    }
-
-    .result-error {
-      background: var(--error-bg);
-      border-color: #ef9a9a;
-      color: var(--error);
-    }
-
-    .progress {
-      margin-top: .55rem;
-      height: 10px;
-      border-radius: 999px;
-      background: #eceff4;
-      overflow: hidden;
-    }
-
-    .progress > div {
-      width: 0;
-      height: 100%;
-      background: linear-gradient(90deg, var(--odoo-purple), #a27498);
-      transition: width .3s ease;
-    }
+    .progress { height: 10px; background: #eceff4; border-radius: 999px; overflow: hidden; }
+    .progress > div { height: 100%; width: 0; background: linear-gradient(90deg,var(--o-purple),#a27498); transition: width .25s ease; }
 
     .highlight {
-      box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.25);
-      border-color: var(--odoo-purple) !important;
-      background: #fffafd;
+      box-shadow: 0 0 0 3px rgba(113,75,103,.26);
+      border-color: var(--o-purple) !important;
+      background: #fffafd !important;
     }
 
-    .guide-tooltip {
-      position: fixed;
-      background: #111827;
-      color: #fff;
-      border-radius: 8px;
-      padding: .38rem .55rem;
-      font-size: .8rem;
-      z-index: 30;
-      pointer-events: none;
+    .tooltip {
+      position: fixed; z-index: 50; pointer-events: none;
+      background: #111827; color: #fff; border-radius: 7px;
+      padding: .36rem .52rem; font-size: .78rem; box-shadow: var(--o-shadow);
       max-width: 220px;
-      box-shadow: var(--shadow);
     }
 
-    .toast-area {
-      position: fixed;
-      top: 1rem;
-      right: 1rem;
-      display: grid;
-      gap: .45rem;
-      z-index: 40;
+    .toast-wrap {
+      position: fixed; right: 1rem; top: 4rem; z-index: 60;
+      display: grid; gap: .4rem;
     }
-
     .toast {
-      border-radius: 10px;
+      min-width: 240px;
+      border-radius: 8px;
       border: 1px solid;
-      padding: .65rem .8rem;
-      min-width: 260px;
-      box-shadow: var(--shadow);
-      animation: fadeIn .2s ease;
-      font-size: .9rem;
+      padding: .54rem .7rem;
+      box-shadow: var(--o-shadow);
+      font-size: .86rem;
+    }
+    .toast.ok { background: var(--o-success-bg); border-color: #a5d6a7; color: var(--o-success); }
+    .toast.err { background: var(--o-error-bg); border-color: #ef9a9a; color: var(--o-error); }
+
+    .completion {
+      margin-top: .9rem;
+      border: 1px solid var(--o-border);
+      border-radius: 10px;
+      background: #fff;
+      padding: .9rem;
+      display: none;
     }
 
-    .toast.success { background: var(--success-bg); color: var(--success); border-color: #a5d6a7; }
-    .toast.error { background: var(--error-bg); color: var(--error); border-color: #ef9a9a; }
-
-    @media (max-width: 1050px) {
-      .layout { grid-template-columns: 1fr; }
-      .training-panel { position: static; }
+    @media (max-width: 1120px) {
+      .lesson-layout { grid-template-columns: 1fr; }
+      .training-drawer { position: static; }
+      .fields-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
     }
-
-    @media (max-width: 720px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+    @media (max-width: 680px) {
+      .fields-grid, .two-col, .bank-layout { grid-template-columns: 1fr; }
+      .topbar .module-links { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="app-name">Accounting</div>
-    <div class="training-controls">
-      <button id="restartTraining" class="btn-secondary">Restart Training</button>
-      <button id="fillDemo" class="btn-secondary">Fill Demo Data</button>
-      <button id="clearLines" class="btn-secondary">Clear Lines</button>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">Training ERP</div>
+      <div class="module-links">Dashboard · Accounting · Sales · Purchase · Contacts</div>
     </div>
-  </div>
-
-  <div class="container">
-    <div class="breadcrumb">Accounting / Journal Entries / MISC/2026/01/0031</div>
-
-    <div class="layout">
-      <section class="card entry-card">
-        <div class="title-row">
-          <h1 class="entry-title">MISC/2026/01/0031</h1>
-          <div class="status-track">
-            <span id="draftPill" class="status-pill active">Draft</span>
-            <span>→</span>
-            <span id="postedPill" class="status-pill">Posted</span>
-          </div>
-        </div>
-
-        <div class="entry-buttons">
-          <button id="postBtn" class="btn-primary">Post</button>
-          <button id="resetDraftBtn" class="btn-secondary">Reset to Draft</button>
-          <button id="printBtn">Print</button>
-          <button id="actionBtn">Action</button>
-        </div>
-
-        <div class="form-grid">
-          <div class="field">
-            <label for="journal">Journal</label>
-            <select id="journal">
-              <option>Miscellaneous</option>
-              <option>Bank</option>
-              <option>Purchase</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="accountingDate">Accounting Date</label>
-            <input id="accountingDate" type="date" />
-          </div>
-          <div class="field">
-            <label for="reference">Reference</label>
-            <input id="reference" type="text" placeholder="Vendor Payment Training" />
-          </div>
-          <div class="field">
-            <label for="company">Company</label>
-            <select id="company">
-              <option>My Company (San Francisco)</option>
-              <option>My Company (Dubai)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="partner">Partner</label>
-            <select id="partner">
-              <option value=""></option>
-              <option>Vendor</option>
-              <option>Customer</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="currency">Currency</label>
-            <select id="currency">
-              <option>USD</option>
-              <option>EUR</option>
-              <option>AED</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Partner</th>
-                <th>Label</th>
-                <th>Debit</th>
-                <th>Credit</th>
-                <th>Tax Grids</th>
-                <th>Analytic Distribution</th>
-              </tr>
-            </thead>
-            <tbody id="linesBody"></tbody>
-          </table>
-        </div>
-
-        <div class="line-actions">
-          <button id="addLineBtn">Add Line</button>
-        </div>
-
-        <div class="totals">
-          <span>Total Debit: <span id="totalDebit">0.00</span></span>
-          <span>Total Credit: <span id="totalCredit">0.00</span></span>
-        </div>
-      </section>
-
-      <aside class="card training-panel">
-        <h2>Training Workflow</h2>
-        <div class="step-line" id="taskCounter">Task 1 of 9</div>
-        <div class="task-instruction" id="taskInstruction"></div>
-
-        <div class="panel-buttons">
-          <button id="hintBtn">Hint</button>
-          <button id="checkBtn" class="btn-primary">Check</button>
-          <button id="nextBtn" class="btn-secondary" disabled>Next Task</button>
-        </div>
-
-        <div id="hintBox" class="hint-box"></div>
-        <div id="resultBox" class="result-box"></div>
-
-        <div class="progress">
-          <div id="progressFill"></div>
-        </div>
-      </aside>
+    <div class="topbar-right">
+      <button class="icon-btn" aria-label="notifications">🔔</button>
+      <button class="icon-btn" aria-label="messages">💬</button>
+      <select id="langSwitch" style="height:30px; padding:.2rem .45rem;">
+        <option value="en">EN</option>
+        <option value="ar">AR</option>
+      </select>
+      <div class="avatar">U</div>
     </div>
-  </div>
+  </header>
 
-  <div id="toastArea" class="toast-area"></div>
-  <div id="guideTooltip" class="guide-tooltip" hidden></div>
+  <main class="container">
+    <section id="menuScreen">
+      <div class="search-row">
+        <span>🔎</span>
+        <input id="menuSearch" placeholder="Search training lessons..." />
+      </div>
+      <div id="menuGrid" class="menu-grid"></div>
+    </section>
+
+    <section id="lessonScreen" style="display:none;">
+      <div class="lesson-layout">
+        <div>
+          <div class="utility-row">
+            <button id="backMenuBtn" class="btn-secondary">Back to Main Menu</button>
+            <button id="restartLessonBtn" class="btn-secondary">Restart Lesson</button>
+          </div>
+          <div id="lessonPage"></div>
+
+          <div id="lessonCompletion" class="completion"></div>
+        </div>
+
+        <aside class="training-drawer">
+          <h3 id="drawerTitle">Training Helper</h3>
+          <div id="taskCounter"></div>
+          <div id="taskInstruction" class="task-box"></div>
+          <div class="helper-actions">
+            <button id="hintBtn">Hint</button>
+            <button id="checkBtn" class="btn-primary">Check</button>
+            <button id="nextBtn" class="btn-secondary" disabled>Next Task</button>
+          </div>
+          <div id="hintBox" class="hint"></div>
+          <div id="feedbackBox" class="feedback"></div>
+          <div class="progress"><div id="progressFill"></div></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
-    // ---------- State ----------
+    // ----------------------------------------------------------------------
+    // Where to add new lessons:
+    // 1) Add one object inside `lessons` with metadata + tasks.
+    // 2) Add one renderer in `renderers` map.
+    // 3) Add optional default state in `buildDefaultFormState` if needed.
+    // ----------------------------------------------------------------------
+
     const today = new Date().toISOString().slice(0, 10);
 
-    const state = {
-      status: "Draft",
-      fields: {
-        journal: "Miscellaneous",
-        accountingDate: "",
-        reference: "",
-        company: "My Company (San Francisco)",
-        partner: "",
-        currency: "USD"
-      },
-      lines: [],
-      currentTask: 0,
-      unlockedNext: false,
-      completedTaskIds: new Set()
+    const appState = {
+      lang: "en",
+      currentLessonId: null,
+      currentTaskIndex: 0,
+      taskUnlocked: false,
+      lessonScore: 0,
+      completedLessons: new Set(),
+      formState: {},
     };
 
-    // Extensible task model for future lessons.
-    const tasks = [
-      {
-        id: 1,
-        instruction: "Task 1: Change Accounting Date to today.",
-        hint: "Open Accounting Date and pick today's date.",
-        selector: "#accountingDate",
-        validate: s => s.fields.accountingDate === today,
-        success: "Great. The accounting date now matches today."
-      },
-      {
-        id: 2,
-        instruction: "Task 2: Enter Reference as 'Vendor Payment Training'.",
-        hint: "Type exactly: Vendor Payment Training",
-        selector: "#reference",
-        validate: s => s.fields.reference.trim() === "Vendor Payment Training",
-        success: "Perfect reference text entered."
-      },
-      {
-        id: 3,
-        instruction: "Task 3: In line 1, set Account to 'Accounts Payable'.",
-        hint: "Use the first line Account dropdown.",
-        selector: "[data-line='0'][data-field='account']",
-        validate: s => s.lines[0] && s.lines[0].account === "Accounts Payable",
-        success: "Line 1 account is correct."
-      },
-      {
-        id: 4,
-        instruction: "Task 4: Enter Credit 1,000.00 in line 1.",
-        hint: "Put 1000 in the Credit column for line 1.",
-        selector: "[data-line='0'][data-field='credit']",
-        validate: s => s.lines[0] && Number(s.lines[0].credit) === 1000,
-        success: "Credit amount is correct on line 1."
-      },
-      {
-        id: 5,
-        instruction: "Task 5: Add a second journal item line.",
-        hint: "Click Add Line once.",
-        selector: "#addLineBtn",
-        validate: s => s.lines.length >= 2,
-        success: "Second line added successfully."
-      },
-      {
-        id: 6,
-        instruction: "Task 6: In line 2, set Account to 'Bank'.",
-        hint: "Set the second row account to Bank.",
-        selector: "[data-line='1'][data-field='account']",
-        validate: s => s.lines[1] && s.lines[1].account === "Bank",
-        success: "Line 2 account is correct."
-      },
-      {
-        id: 7,
-        instruction: "Task 7: Enter Debit 1,000.00 in line 2.",
-        hint: "Put 1000 in Debit for the second row.",
-        selector: "[data-line='1'][data-field='debit']",
-        validate: s => s.lines[1] && Number(s.lines[1].debit) === 1000,
-        success: "Debit amount is correct on line 2."
-      },
-      {
-        id: 8,
-        instruction: "Task 8: Confirm total debit equals total credit.",
-        hint: "Totals must both be 1000.00 and equal.",
-        selector: ".totals",
-        validate: s => {
-          const t = calculateTotals();
-          return t.debit === t.credit && t.debit === 1000;
-        },
-        success: "Entry is balanced: total debit equals total credit."
-      },
-      {
-        id: 9,
-        instruction: "Task 9: Click Post.",
-        hint: "Click Post after entry is balanced.",
-        selector: "#postBtn",
-        validate: s => s.status === "Posted",
-        success: "Excellent. Status changed from Draft to Posted."
-      }
-    ];
-
-    // ---------- Elements ----------
-    const els = {
-      journal: document.getElementById("journal"),
-      accountingDate: document.getElementById("accountingDate"),
-      reference: document.getElementById("reference"),
-      company: document.getElementById("company"),
-      partner: document.getElementById("partner"),
-      currency: document.getElementById("currency"),
-      postBtn: document.getElementById("postBtn"),
-      resetDraftBtn: document.getElementById("resetDraftBtn"),
-      printBtn: document.getElementById("printBtn"),
-      actionBtn: document.getElementById("actionBtn"),
-      addLineBtn: document.getElementById("addLineBtn"),
-      clearLines: document.getElementById("clearLines"),
-      fillDemo: document.getElementById("fillDemo"),
-      restartTraining: document.getElementById("restartTraining"),
-      linesBody: document.getElementById("linesBody"),
-      totalDebit: document.getElementById("totalDebit"),
-      totalCredit: document.getElementById("totalCredit"),
-      draftPill: document.getElementById("draftPill"),
-      postedPill: document.getElementById("postedPill"),
+    const ui = {
+      menuScreen: document.getElementById("menuScreen"),
+      lessonScreen: document.getElementById("lessonScreen"),
+      menuGrid: document.getElementById("menuGrid"),
+      menuSearch: document.getElementById("menuSearch"),
+      lessonPage: document.getElementById("lessonPage"),
+      lessonCompletion: document.getElementById("lessonCompletion"),
       taskCounter: document.getElementById("taskCounter"),
       taskInstruction: document.getElementById("taskInstruction"),
       hintBtn: document.getElementById("hintBtn"),
       checkBtn: document.getElementById("checkBtn"),
       nextBtn: document.getElementById("nextBtn"),
       hintBox: document.getElementById("hintBox"),
-      resultBox: document.getElementById("resultBox"),
+      feedbackBox: document.getElementById("feedbackBox"),
       progressFill: document.getElementById("progressFill"),
-      toastArea: document.getElementById("toastArea"),
-      guideTooltip: document.getElementById("guideTooltip")
+      tooltip: document.getElementById("tooltip"),
+      toastWrap: document.getElementById("toastWrap"),
+      backMenuBtn: document.getElementById("backMenuBtn"),
+      restartLessonBtn: document.getElementById("restartLessonBtn"),
+      langSwitch: document.getElementById("langSwitch"),
     };
 
-    function createEmptyLine() {
-      return {
-        account: "",
-        partner: "",
-        label: "",
-        debit: "",
-        credit: "",
-        taxGrids: "",
-        analyticDistribution: ""
-      };
+    const lessons = {
+      journalEntry: {
+        id: "journalEntry",
+        titleAr: "إنشاء قيد محاسبي",
+        titleEn: "Create Journal Entry",
+        descriptionAr: "تدريب على إنشاء قيد يومية وترحيله بشكل متوازن.",
+        descriptionEn: "Practice creating and posting a balanced journal entry.",
+        category: "Accounting",
+        formType: "journalEntry",
+        tasks: [
+          { id:1, instructionAr:"غيّر تاريخ القيد إلى تاريخ اليوم.", instructionEn:"Change Accounting Date to today's date.", hintAr:"استخدم تاريخ اليوم في الحقل.", hintEn:"Use today's date in Accounting Date.", selector:"#je-accountingDate", validate:s=>s.accountingDate===today, successAr:"تم ضبط تاريخ القيد بشكل صحيح.", successEn:"Accounting date is correct." },
+          { id:2, instructionAr:"اكتب المرجع: Vendor Payment Training", instructionEn:"Enter Reference as Vendor Payment Training.", hintAr:"اكتب النص بالكامل بدون تغيير.", hintEn:"Type the full text exactly.", selector:"#je-reference", validate:s=>s.reference.trim()==="Vendor Payment Training", successAr:"المرجع صحيح.", successEn:"Reference entered correctly." },
+          { id:3, instructionAr:"في السطر الأول اختر الحساب Accounts Payable.", instructionEn:"In line 1, set Account to Accounts Payable.", hintAr:"استخدم عمود الحساب في السطر الأول.", hintEn:"Use first row Account field.", selector:"[data-je-line='0'][data-je-field='account']", validate:s=>s.lines[0]&&s.lines[0].account==="Accounts Payable", successAr:"الحساب في السطر الأول صحيح.", successEn:"First line account is correct." },
+          { id:4, instructionAr:"أدخل دائن 1000 في السطر الأول.", instructionEn:"Enter Credit 1,000.00 in line 1.", hintAr:"أدخل 1000 في خانة الدائن للسطر الأول.", hintEn:"Enter 1000 in first line Credit.", selector:"[data-je-line='0'][data-je-field='credit']", validate:s=>Number(s.lines[0]?.credit)===1000, successAr:"قيمة الدائن صحيحة.", successEn:"Credit amount is correct." },
+          { id:5, instructionAr:"أضف سطرًا ثانيًا في جدول القيود.", instructionEn:"Add a second journal item line.", hintAr:"اضغط زر Add a line.", hintEn:"Click Add a line button.", selector:"#je-add-line", validate:s=>s.lines.length>=2, successAr:"تمت إضافة السطر الثاني.", successEn:"Second line added." },
+          { id:6, instructionAr:"في السطر الثاني اختر الحساب Bank.", instructionEn:"In line 2, set Account to Bank.", hintAr:"اختر Bank في حساب السطر الثاني.", hintEn:"Select Bank in second line account.", selector:"[data-je-line='1'][data-je-field='account']", validate:s=>s.lines[1]&&s.lines[1].account==="Bank", successAr:"الحساب في السطر الثاني صحيح.", successEn:"Second line account is correct." },
+          { id:7, instructionAr:"أدخل مدين 1000 في السطر الثاني.", instructionEn:"Enter Debit 1,000.00 in line 2.", hintAr:"أدخل 1000 في خانة المدين للسطر الثاني.", hintEn:"Enter 1000 in second line Debit.", selector:"[data-je-line='1'][data-je-field='debit']", validate:s=>Number(s.lines[1]?.debit)===1000, successAr:"قيمة المدين صحيحة.", successEn:"Debit amount is correct." },
+          { id:8, instructionAr:"تأكد أن إجمالي المدين يساوي إجمالي الدائن.", instructionEn:"Confirm total debit equals total credit.", hintAr:"يجب أن يكون كلا الإجماليين 1000.", hintEn:"Both totals should be 1000.", selector:"#je-totals", validate:s=>calcTotals(s.lines).debit===calcTotals(s.lines).credit&&calcTotals(s.lines).debit===1000, successAr:"القيد متوازن.", successEn:"Entry is balanced." },
+          { id:9, instructionAr:"اضغط Post.", instructionEn:"Click Post.", hintAr:"بعد التوازن اضغط زر Post.", hintEn:"Click Post after balancing.", selector:"#je-post", validate:s=>s.status==="posted", successAr:"تم ترحيل القيد بنجاح.", successEn:"Journal entry posted." }
+        ]
+      },
+      customerInvoice: {
+        id: "customerInvoice",
+        titleAr: "إنشاء فاتورة عميل",
+        titleEn: "Create Customer Invoice",
+        descriptionAr: "إنشاء فاتورة عميل وتأكيدها.",
+        descriptionEn: "Create and confirm a customer invoice.",
+        category: "Invoicing / Sales",
+        formType: "customerInvoice",
+        tasks: [
+          {id:1,instructionAr:"اختر العميل Azure Interior.",instructionEn:"Select Customer = Azure Interior.",hintAr:"من حقل Customer اختر Azure Interior.",hintEn:"Choose Azure Interior in Customer.",selector:"#ci-customer",validate:s=>s.customer==="Azure Interior",successAr:"تم اختيار العميل.",successEn:"Customer selected."},
+          {id:2,instructionAr:"اضبط تاريخ الفاتورة على اليوم.",instructionEn:"Set Invoice Date to today's date.",hintAr:"استخدم تاريخ اليوم.",hintEn:"Pick today's date.",selector:"#ci-date",validate:s=>s.invoiceDate===today,successAr:"تاريخ الفاتورة صحيح.",successEn:"Invoice date is correct."},
+          {id:3,instructionAr:"أضف منتج Service Product.",instructionEn:"Add product line = Service Product.",hintAr:"في السطر الأول اختر المنتج Service Product.",hintEn:"Set first line product to Service Product.",selector:"[data-ci-line='0'][data-ci-field='product']",validate:s=>s.lines[0]&&s.lines[0].product==="Service Product",successAr:"تم اختيار المنتج.",successEn:"Product selected."},
+          {id:4,instructionAr:"أدخل الكمية = 1.",instructionEn:"Enter Quantity = 1.",hintAr:"أدخل 1 في Quantity.",hintEn:"Set quantity to 1.",selector:"[data-ci-line='0'][data-ci-field='qty']",validate:s=>Number(s.lines[0]?.qty)===1,successAr:"الكمية صحيحة.",successEn:"Quantity is correct."},
+          {id:5,instructionAr:"أدخل سعر الوحدة = 1000.",instructionEn:"Enter Unit Price = 1000.",hintAr:"أدخل 1000 في Price.",hintEn:"Set unit price to 1000.",selector:"[data-ci-line='0'][data-ci-field='price']",validate:s=>Number(s.lines[0]?.price)===1000,successAr:"السعر صحيح.",successEn:"Unit price is correct."},
+          {id:6,instructionAr:"أكد أن إجمالي الفاتورة = 1000.",instructionEn:"Confirm invoice total = 1000.",hintAr:"تحقق من Tax Totals.",hintEn:"Check total in tax box.",selector:"#ci-total",validate:s=>calcInvoiceTotal(s.lines)===1000,successAr:"الإجمالي صحيح.",successEn:"Invoice total is correct."},
+          {id:7,instructionAr:"اضغط Confirm.",instructionEn:"Click Confirm Invoice.",hintAr:"اضغط زر Confirm.",hintEn:"Click Confirm button.",selector:"#ci-confirm",validate:s=>s.status==="posted",successAr:"تم تأكيد الفاتورة.",successEn:"Invoice confirmed."}
+        ]
+      },
+      payment: {
+        id:"payment", titleAr:"تسجيل دفعة", titleEn:"Register Payment", descriptionAr:"تعبئة نموذج دفعة العميل.", descriptionEn:"Complete register payment wizard.", category:"Accounting", formType:"payment",
+        tasks:[
+          {id:1,instructionAr:"اختر العميل Azure Interior.",instructionEn:"Select Customer = Azure Interior.",hintAr:"اختر العميل من القائمة.",hintEn:"Pick customer from dropdown.",selector:"#pay-customer",validate:s=>s.customer==="Azure Interior",successAr:"تم اختيار العميل.",successEn:"Customer selected."},
+          {id:2,instructionAr:"اختر اليومية Bank.",instructionEn:"Select Payment Journal = Bank.",hintAr:"حقل Journal يجب أن يكون Bank.",hintEn:"Set Journal to Bank.",selector:"#pay-journal",validate:s=>s.journal==="Bank",successAr:"اليومية صحيحة.",successEn:"Journal selected."},
+          {id:3,instructionAr:"اختر تاريخ الدفع = اليوم.",instructionEn:"Select Payment Date = today's date.",hintAr:"استخدم تاريخ اليوم.",hintEn:"Pick today's date.",selector:"#pay-date",validate:s=>s.paymentDate===today,successAr:"تاريخ الدفع صحيح.",successEn:"Payment date is correct."},
+          {id:4,instructionAr:"أدخل المبلغ = 1000.",instructionEn:"Enter Amount = 1000.",hintAr:"أدخل 1000.",hintEn:"Enter 1000.",selector:"#pay-amount",validate:s=>Number(s.amount)===1000,successAr:"المبلغ صحيح.",successEn:"Amount is correct."},
+          {id:5,instructionAr:"اختر طريقة الدفع Manual.",instructionEn:"Select Payment Method = Manual.",hintAr:"اختر Manual من Payment Method.",hintEn:"Choose Manual method.",selector:"#pay-method",validate:s=>s.method==="Manual",successAr:"طريقة الدفع صحيحة.",successEn:"Payment method selected."},
+          {id:6,instructionAr:"اضغط Create Payment.",instructionEn:"Click Create Payment.",hintAr:"اضغط زر Create Payment.",hintEn:"Use Create Payment button.",selector:"#pay-create",validate:s=>s.validated===true,successAr:"تم إنشاء الدفعة.",successEn:"Payment created."}
+        ]
+      },
+      vendorBill: {
+        id:"vendorBill", titleAr:"إنشاء فاتورة مورد", titleEn:"Create Vendor Bill", descriptionAr:"إنشاء فاتورة مورد وتأكيدها.", descriptionEn:"Create and confirm vendor bill.", category:"Purchase / Accounting", formType:"vendorBill",
+        tasks:[
+          {id:1,instructionAr:"اختر المورد Office Supplies Vendor.",instructionEn:"Select Vendor = Office Supplies Vendor.",hintAr:"اختر المورد من الحقل Vendor.",hintEn:"Choose vendor from dropdown.",selector:"#vb-vendor",validate:s=>s.vendor==="Office Supplies Vendor",successAr:"المورد صحيح.",successEn:"Vendor selected."},
+          {id:2,instructionAr:"اضبط Bill Date على اليوم.",instructionEn:"Set Bill Date to today's date.",hintAr:"استخدم تاريخ اليوم.",hintEn:"Set bill date to today.",selector:"#vb-date",validate:s=>s.billDate===today,successAr:"تاريخ الفاتورة صحيح.",successEn:"Bill date is correct."},
+          {id:3,instructionAr:"أضف منتج Office Supplies.",instructionEn:"Add product line = Office Supplies.",hintAr:"اختر Office Supplies في السطر الأول.",hintEn:"Set first line product to Office Supplies.",selector:"[data-vb-line='0'][data-vb-field='product']",validate:s=>s.lines[0]&&s.lines[0].product==="Office Supplies",successAr:"المنتج صحيح.",successEn:"Product selected."},
+          {id:4,instructionAr:"أدخل الكمية = 2.",instructionEn:"Enter Quantity = 2.",hintAr:"أدخل 2 في Quantity.",hintEn:"Set quantity to 2.",selector:"[data-vb-line='0'][data-vb-field='qty']",validate:s=>Number(s.lines[0]?.qty)===2,successAr:"الكمية صحيحة.",successEn:"Quantity is correct."},
+          {id:5,instructionAr:"أدخل سعر الوحدة = 250.",instructionEn:"Enter Unit Price = 250.",hintAr:"أدخل 250 في Price.",hintEn:"Set unit price 250.",selector:"[data-vb-line='0'][data-vb-field='price']",validate:s=>Number(s.lines[0]?.price)===250,successAr:"السعر صحيح.",successEn:"Price is correct."},
+          {id:6,instructionAr:"أكد أن الإجمالي = 500.",instructionEn:"Confirm bill total = 500.",hintAr:"تحقق من الإجمالي أسفل الجدول.",hintEn:"Check total amount below table.",selector:"#vb-total",validate:s=>calcInvoiceTotal(s.lines)===500,successAr:"الإجمالي صحيح.",successEn:"Bill total is correct."},
+          {id:7,instructionAr:"اضغط Confirm.",instructionEn:"Click Confirm Bill.",hintAr:"اضغط Confirm.",hintEn:"Click confirm button.",selector:"#vb-confirm",validate:s=>s.status==="posted",successAr:"تم تأكيد الفاتورة.",successEn:"Vendor bill confirmed."}
+        ]
+      },
+      bankReconciliation: {
+        id:"bankReconciliation", titleAr:"مطابقة البنك", titleEn:"Bank Reconciliation", descriptionAr:"مطابقة كشف البنك مع الفاتورة.", descriptionEn:"Match bank statement with invoice.", category:"Accounting", formType:"bankReconciliation",
+        tasks:[
+          {id:1,instructionAr:"اختر حركة بنك بمبلغ 1000.",instructionEn:"Select bank statement line with amount 1000.",hintAr:"حدد السطر الأول من كشف البنك.",hintEn:"Select the first statement line.",selector:"#br-line",validate:s=>s.statement==="1000",successAr:"تم اختيار الحركة.",successEn:"Statement line selected."},
+          {id:2,instructionAr:"طابقها مع INV/2026/001.",instructionEn:"Match it with invoice INV/2026/001.",hintAr:"اختر الفاتورة الصحيحة في Match field.",hintEn:"Choose INV/2026/001 in match field.",selector:"#br-invoice",validate:s=>s.invoice==="INV/2026/001",successAr:"تمت المطابقة مع الفاتورة.",successEn:"Invoice matched."},
+          {id:3,instructionAr:"تأكد أن الشريك Azure Interior.",instructionEn:"Confirm matched partner = Azure Interior.",hintAr:"اختر Azure Interior في Partner.",hintEn:"Set partner to Azure Interior.",selector:"#br-partner",validate:s=>s.partner==="Azure Interior",successAr:"الشريك صحيح.",successEn:"Partner confirmed."},
+          {id:4,instructionAr:"اضغط Validate.",instructionEn:"Validate reconciliation.",hintAr:"اضغط زر Validate.",hintEn:"Click Validate button.",selector:"#br-validate",validate:s=>s.status==="reconciled",successAr:"تمت المطابقة النهائية وتم تسديد الفاتورة.",successEn:"Reconciliation validated and invoice paid."},
+          {id:5,instructionAr:"تحقق من رسالة النجاح.",instructionEn:"Show success message that invoice is paid.",hintAr:"يجب ظهور الحالة Reconciled.",hintEn:"Status should be Reconciled.",selector:"#br-status",validate:s=>s.status==="reconciled",successAr:"رسالة النجاح ظهرت.",successEn:"Success message shown."}
+        ]
+      },
+      product: {
+        id:"product", titleAr:"إضافة منتج", titleEn:"Add Product", descriptionAr:"إضافة منتج خدمة جاهز للفوترة.", descriptionEn:"Create a service product with pricing.", category:"Sales / Inventory", formType:"product",
+        tasks:[
+          {id:1,instructionAr:"أدخل اسم المنتج Service Product.",instructionEn:"Enter Product Name = Service Product.",hintAr:"اكتب الاسم في العنوان.",hintEn:"Type product name in title field.",selector:"#pr-name",validate:s=>s.name.trim()==="Service Product",successAr:"اسم المنتج صحيح.",successEn:"Product name is correct."},
+          {id:2,instructionAr:"اختر نوع المنتج Service.",instructionEn:"Select Product Type = Service.",hintAr:"من Product Type اختر Service.",hintEn:"Set Product Type to Service.",selector:"#pr-type",validate:s=>s.type==="Service",successAr:"نوع المنتج صحيح.",successEn:"Product type selected."},
+          {id:3,instructionAr:"أدخل سعر البيع = 1000.",instructionEn:"Enter Sales Price = 1000.",hintAr:"أدخل 1000 في Sales Price.",hintEn:"Set sales price to 1000.",selector:"#pr-price",validate:s=>Number(s.salesPrice)===1000,successAr:"سعر البيع صحيح.",successEn:"Sales price is correct."},
+          {id:4,instructionAr:"اختر Invoicing Policy = Ordered quantities.",instructionEn:"Select Invoicing Policy = Ordered quantities.",hintAr:"اختر السياسة المطلوبة من القائمة.",hintEn:"Choose Ordered quantities policy.",selector:"#pr-policy",validate:s=>s.invoicingPolicy==="Ordered quantities",successAr:"سياسة الفوترة صحيحة.",successEn:"Invoicing policy selected."},
+          {id:5,instructionAr:"اضغط Save.",instructionEn:"Save product.",hintAr:"اضغط زر Save.",hintEn:"Click Save button.",selector:"#pr-save",validate:s=>s.saved===true,successAr:"تم حفظ المنتج.",successEn:"Product saved."}
+        ]
+      },
+      customer: {
+        id:"customer", titleAr:"إضافة عميل", titleEn:"Add Customer", descriptionAr:"إضافة عميل جديد في جهات الاتصال.", descriptionEn:"Create a new customer contact.", category:"Contacts", formType:"customer",
+        tasks:[
+          {id:1,instructionAr:"أدخل اسم العميل Azure Interior.",instructionEn:"Enter Customer Name = Azure Interior.",hintAr:"اكتب الاسم في Name.",hintEn:"Type Azure Interior in Name.",selector:"#cu-name",validate:s=>s.name.trim()==="Azure Interior",successAr:"اسم العميل صحيح.",successEn:"Customer name is correct."},
+          {id:2,instructionAr:"اختر النوع Company.",instructionEn:"Select Customer Type = Company.",hintAr:"فعّل خيار Company.",hintEn:"Choose Company radio.",selector:"#cu-company",validate:s=>s.type==="Company",successAr:"نوع العميل صحيح.",successEn:"Customer type selected."},
+          {id:3,instructionAr:"أدخل البريد info@azure.example.",instructionEn:"Enter Email = info@azure.example.",hintAr:"اكتب البريد بالكامل.",hintEn:"Type full email value.",selector:"#cu-email",validate:s=>s.email.trim()==="info@azure.example",successAr:"البريد صحيح.",successEn:"Email is correct."},
+          {id:4,instructionAr:"أدخل الهاتف 0500000000.",instructionEn:"Enter Phone = 0500000000.",hintAr:"أدخل الرقم المطلوب.",hintEn:"Enter the exact phone number.",selector:"#cu-phone",validate:s=>s.phone.trim()==="0500000000",successAr:"الهاتف صحيح.",successEn:"Phone is correct."},
+          {id:5,instructionAr:"اضغط Save.",instructionEn:"Save customer.",hintAr:"اضغط Save.",hintEn:"Click Save button.",selector:"#cu-save",validate:s=>s.saved===true,successAr:"تم حفظ العميل.",successEn:"Customer saved."}
+        ]
+      },
+      chartOfAccounts: {
+        id:"chartOfAccounts", titleAr:"إعداد شجرة الحسابات", titleEn:"Chart of Accounts Setup", descriptionAr:"إضافة حساب جديد في دليل الحسابات.", descriptionEn:"Create a new account in chart of accounts.", category:"Accounting Configuration", formType:"chartOfAccounts",
+        tasks:[
+          {id:1,instructionAr:"أدخل كود الحساب 101001.",instructionEn:"Enter Account Code = 101001.",hintAr:"اكتب الكود في العمود Code.",hintEn:"Fill Code with 101001.",selector:"#coa-code",validate:s=>s.code.trim()==="101001",successAr:"الكود صحيح.",successEn:"Account code is correct."},
+          {id:2,instructionAr:"أدخل اسم الحساب Bank Account.",instructionEn:"Enter Account Name = Bank Account.",hintAr:"اكتب الاسم في Account Name.",hintEn:"Set account name accordingly.",selector:"#coa-name",validate:s=>s.name.trim()==="Bank Account",successAr:"اسم الحساب صحيح.",successEn:"Account name is correct."},
+          {id:3,instructionAr:"اختر النوع Bank and Cash.",instructionEn:"Select Account Type = Bank and Cash.",hintAr:"اختر Bank and Cash من القائمة.",hintEn:"Choose Bank and Cash type.",selector:"#coa-type",validate:s=>s.type==="Bank and Cash",successAr:"نوع الحساب صحيح.",successEn:"Account type selected."},
+          {id:4,instructionAr:"فعّل Allow Reconciliation = Yes.",instructionEn:"Set Allow Reconciliation = Yes.",hintAr:"اختر Yes في حقل Allow Reconciliation.",hintEn:"Set reconciliation to Yes.",selector:"#coa-recon",validate:s=>s.allowRecon==="Yes",successAr:"تم تفعيل المطابقة.",successEn:"Reconciliation enabled."},
+          {id:5,instructionAr:"اضغط Save.",instructionEn:"Save account.",hintAr:"اضغط زر Save.",hintEn:"Click Save.",selector:"#coa-save",validate:s=>s.saved===true,successAr:"تم حفظ الحساب.",successEn:"Account saved."}
+        ]
+      }
+    };
+
+    function t(ar, en) { return appState.lang === "ar" ? ar : en; }
+
+    function calcTotals(lines) {
+      return lines.reduce((acc, line) => {
+        acc.debit += Number(line.debit || 0);
+        acc.credit += Number(line.credit || 0);
+        return acc;
+      }, { debit: 0, credit: 0 });
     }
 
-    function calculateTotals() {
-      const debit = state.lines.reduce((sum, line) => sum + (Number(line.debit) || 0), 0);
-      const credit = state.lines.reduce((sum, line) => sum + (Number(line.credit) || 0), 0);
-      return { debit, credit };
+    function calcInvoiceTotal(lines) {
+      return lines.reduce((sum, line) => sum + (Number(line.qty || 0) * Number(line.price || 0)), 0);
     }
 
-    function renderLines() {
-      els.linesBody.innerHTML = "";
-      state.lines.forEach((line, index) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <select data-line="${index}" data-field="account">
-              <option value=""></option>
-              <option ${line.account === "Accounts Payable" ? "selected" : ""}>Accounts Payable</option>
-              <option ${line.account === "Bank" ? "selected" : ""}>Bank</option>
-              <option ${line.account === "Miscellaneous" ? "selected" : ""}>Miscellaneous</option>
-            </select>
-          </td>
-          <td>
-            <select data-line="${index}" data-field="partner">
-              <option value=""></option>
-              <option ${line.partner === "Vendor" ? "selected" : ""}>Vendor</option>
-              <option ${line.partner === "Customer" ? "selected" : ""}>Customer</option>
-            </select>
-          </td>
-          <td><input data-line="${index}" data-field="label" value="${escapeHtml(line.label)}" /></td>
-          <td><input type="number" step="0.01" min="0" data-line="${index}" data-field="debit" value="${line.debit}" /></td>
-          <td><input type="number" step="0.01" min="0" data-line="${index}" data-field="credit" value="${line.credit}" /></td>
-          <td><input data-line="${index}" data-field="taxGrids" value="${escapeHtml(line.taxGrids)}" /></td>
-          <td><input data-line="${index}" data-field="analyticDistribution" value="${escapeHtml(line.analyticDistribution)}" /></td>
-        `;
-        els.linesBody.appendChild(tr);
-      });
-      bindLineInputs();
-      renderGuidance();
-      renderTotals();
+    function buildDefaultFormState(lessonId) {
+      switch (lessonId) {
+        case "journalEntry":
+          return { status:"draft", journal:"Miscellaneous", accountingDate:"", reference:"", company:"My Company", lines:[{account:"",partner:"",label:"",debit:"",credit:"",tax:"",analytic:""}] };
+        case "customerInvoice":
+          return { status:"draft", customer:"", delivery:"", invoiceDate:"", paymentRef:"", dueDate:"", journal:"Customer Invoices", currency:"USD", lines:[{product:"",label:"",qty:"",price:"",taxes:"15%"}] };
+        case "payment":
+          return { customer:"", journal:"", method:"", bank:"", amount:"", paymentDate:"", memo:"", validated:false };
+        case "vendorBill":
+          return { status:"draft", vendor:"", billRef:"", billDate:"", accountingDate:"", paymentRef:"", dueDate:"", lines:[{product:"",label:"",qty:"",price:"",taxes:"15%"}] };
+        case "bankReconciliation":
+          return { statement:"", invoice:"", partner:"", amount:"1000", status:"to_check" };
+        case "product":
+          return { name:"", type:"Consumable", canSold:true, canPurchased:true, salesPrice:"", cost:"", customerTaxes:"15%", vendorTaxes:"15%", invoicingPolicy:"Delivered quantities", saved:false };
+        case "customer":
+          return { type:"Individual", name:"", address:"", taxId:"", phone:"", mobile:"", email:"", website:"", saved:false };
+        case "chartOfAccounts":
+          return { code:"", name:"", type:"Current Assets", allowRecon:"No", deprecated:"No", saved:false };
+        default: return {};
+      }
     }
 
-    function escapeHtml(value) {
-      return String(value)
+    // ----------------------------------------------------------------------
+    // Where to add/modify form renderers:
+    // - Each function returns Odoo-like page HTML.
+    // - Keep IDs/selectors stable because tasks reference them.
+    // ----------------------------------------------------------------------
+
+    function renderJournalEntryForm() {
+      const s = appState.formState;
+      const totals = calcTotals(s.lines);
+      const rows = s.lines.map((line, i) => `
+        <tr>
+          <td><select data-je-line="${i}" data-je-field="account"><option></option><option ${line.account==="Accounts Payable"?"selected":""}>Accounts Payable</option><option ${line.account==="Bank"?"selected":""}>Bank</option><option ${line.account==="Miscellaneous"?"selected":""}>Miscellaneous</option></select></td>
+          <td><select data-je-line="${i}" data-je-field="partner"><option></option><option ${line.partner==="Vendor"?"selected":""}>Vendor</option><option ${line.partner==="Azure Interior"?"selected":""}>Azure Interior</option></select></td>
+          <td><input data-je-line="${i}" data-je-field="label" value="${esc(line.label)}" /></td>
+          <td><input type="number" min="0" step="0.01" data-je-line="${i}" data-je-field="debit" value="${line.debit}" /></td>
+          <td><input type="number" min="0" step="0.01" data-je-line="${i}" data-je-field="credit" value="${line.credit}" /></td>
+          <td><input data-je-line="${i}" data-je-field="tax" value="${esc(line.tax)}" /></td>
+          <td><input data-je-line="${i}" data-je-field="analytic" value="${esc(line.analytic)}" /></td>
+        </tr>`).join("");
+
+      return `
+        <div class="page">
+          <div class="crumb">Accounting / Accounting / Journal Entries</div>
+          <div class="page-top">
+            <h2 class="page-title">MISC/2026/01/0031</h2>
+            <div class="statusbar">
+              <span class="status-pill ${s.status==="draft"?"active":""}">Draft</span> →
+              <span class="status-pill ${s.status==="posted"?"active":""}">Posted</span>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="je-post" class="btn-primary">Post</button>
+            <button id="je-reset" class="btn-secondary">Reset to Draft</button>
+            <button>Print</button>
+            <button>Action</button>
+          </div>
+          <div class="sheet">
+            <div class="fields-grid">
+              <div class="field"><label>Journal</label><select id="je-journal"><option>Miscellaneous</option><option>Bank</option></select></div>
+              <div class="field"><label>Accounting Date</label><input id="je-accountingDate" type="date" value="${s.accountingDate}" /></div>
+              <div class="field"><label>Reference</label><input id="je-reference" value="${esc(s.reference)}" /></div>
+              <div class="field"><label>Company</label><select id="je-company"><option>My Company</option><option>My Company Branch</option></select></div>
+            </div>
+            <div class="notebook-tabs"><div class="tab active">Journal Items</div><div class="tab">Other Info</div></div>
+            <div class="tab-panel">
+              <div class="table-wrap"><table><thead><tr><th>Account</th><th>Partner</th><th>Label</th><th>Debit</th><th>Credit</th><th>Tax Grids</th><th>Analytic Distribution</th></tr></thead><tbody>${rows}</tbody></table></div>
+              <div class="action-row"><button id="je-add-line">Add a line</button></div>
+              <div id="je-totals" class="totals"><span>Total Debit: ${totals.debit.toFixed(2)}</span><span>Total Credit: ${totals.credit.toFixed(2)}</span></div>
+            </div>
+          </div>
+          <div class="chatter">Chatter: Followers · Log note · Send message</div>
+        </div>`;
+    }
+
+    function renderCustomerInvoiceForm() {
+      const s = appState.formState;
+      const total = calcInvoiceTotal(s.lines);
+      const rows = s.lines.map((line,i)=>`<tr>
+        <td><select data-ci-line="${i}" data-ci-field="product"><option></option><option ${line.product==="Service Product"?"selected":""}>Service Product</option><option>Installation</option></select></td>
+        <td><input data-ci-line="${i}" data-ci-field="label" value="${esc(line.label)}" /></td>
+        <td><input type="number" min="0" data-ci-line="${i}" data-ci-field="qty" value="${line.qty}" /></td>
+        <td><input type="number" min="0" step="0.01" data-ci-line="${i}" data-ci-field="price" value="${line.price}" /></td>
+        <td><input data-ci-line="${i}" data-ci-field="taxes" value="${esc(line.taxes)}" /></td>
+        <td>${(Number(line.qty||0)*Number(line.price||0)).toFixed(2)}</td>
+      </tr>`).join("");
+
+      return `<div class="page">
+        <div class="crumb">Accounting / Customers / Invoices</div>
+        <div class="page-top">
+          <h2 class="page-title">New</h2>
+          <div class="statusbar"><span class="status-pill ${s.status==="draft"?"active":""}">Draft</span> → <span class="status-pill ${s.status==="posted"?"active":""}">Posted</span> → <span class="status-pill ${s.status==="paid"?"active":""}">Paid</span></div>
+        </div>
+        <div class="action-row">
+          <button id="ci-confirm" class="btn-primary">Confirm</button><button>Preview</button><button>Send & Print</button><button>Register Payment</button>
+        </div>
+        <div class="sheet">
+          <div class="fields-grid">
+            <div class="field"><label>Customer</label><select id="ci-customer"><option></option><option ${s.customer==="Azure Interior"?"selected":""}>Azure Interior</option><option>Deco Addict</option></select></div>
+            <div class="field"><label>Delivery Address</label><input id="ci-delivery" value="${esc(s.delivery)}" /></div>
+            <div class="field"><label>Invoice Date</label><input id="ci-date" type="date" value="${s.invoiceDate}" /></div>
+            <div class="field"><label>Payment Reference</label><input id="ci-payref" value="${esc(s.paymentRef)}" /></div>
+            <div class="field"><label>Due Date</label><input id="ci-due" type="date" value="${s.dueDate}" /></div>
+            <div class="field"><label>Journal</label><select id="ci-journal"><option ${s.journal==="Customer Invoices"?"selected":""}>Customer Invoices</option><option>Sales Journal</option></select></div>
+            <div class="field"><label>Currency</label><select id="ci-currency"><option ${s.currency==="USD"?"selected":""}>USD</option><option>EUR</option></select></div>
+          </div>
+          <div class="notebook-tabs"><div class="tab active">Invoice Lines</div><div class="tab">Journal Items</div><div class="tab">Other Info</div></div>
+          <div class="tab-panel">
+            <div class="table-wrap"><table><thead><tr><th>Product</th><th>Label</th><th>Quantity</th><th>Price</th><th>Taxes</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="tax-box"><div>Untaxed: ${total.toFixed(2)}</div><div>Tax: 0.00</div><hr><strong id="ci-total">Total: ${total.toFixed(2)}</strong></div>
+          </div>
+        </div>
+        <div class="chatter">Chatter: quotation and invoice communication</div>
+      </div>`;
+    }
+
+    function renderPaymentForm() {
+      const s = appState.formState;
+      return `<div class="page">
+        <div class="crumb">Accounting / Customers / Invoices / Register Payment</div>
+        <div class="sheet">
+          <h2 class="page-title" style="margin-top:0;">Invoice INV/2026/001</h2>
+          <div class="modal-backdrop">
+            <div class="modal">
+              <h3 style="margin-top:0;">Register Payment</h3>
+              <div class="fields-grid" style="grid-template-columns: repeat(2,minmax(0,1fr));">
+                <div class="field"><label>Customer</label><select id="pay-customer"><option></option><option ${s.customer==="Azure Interior"?"selected":""}>Azure Interior</option></select></div>
+                <div class="field"><label>Journal</label><select id="pay-journal"><option></option><option ${s.journal==="Bank"?"selected":""}>Bank</option><option>Cash</option></select></div>
+                <div class="field"><label>Payment Method</label><select id="pay-method"><option></option><option ${s.method==="Manual"?"selected":""}>Manual</option><option>SEPA</option></select></div>
+                <div class="field"><label>Recipient Bank Account</label><input id="pay-bank" value="${esc(s.bank)}" /></div>
+                <div class="field"><label>Amount</label><input id="pay-amount" type="number" min="0" step="0.01" value="${s.amount}" /></div>
+                <div class="field"><label>Payment Date</label><input id="pay-date" type="date" value="${s.paymentDate}" /></div>
+                <div class="field" style="grid-column:1/-1;"><label>Memo</label><input id="pay-memo" value="${esc(s.memo)}" /></div>
+              </div>
+              <div class="action-row"><button id="pay-create" class="btn-primary">Create Payment</button><button id="pay-discard">Discard</button></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderVendorBillForm() {
+      const s = appState.formState;
+      const total = calcInvoiceTotal(s.lines);
+      const rows = s.lines.map((line,i)=>`<tr>
+        <td><select data-vb-line="${i}" data-vb-field="product"><option></option><option ${line.product==="Office Supplies"?"selected":""}>Office Supplies</option><option>Paper Box</option></select></td>
+        <td><input data-vb-line="${i}" data-vb-field="label" value="${esc(line.label)}" /></td>
+        <td><input type="number" min="0" data-vb-line="${i}" data-vb-field="qty" value="${line.qty}" /></td>
+        <td><input type="number" min="0" step="0.01" data-vb-line="${i}" data-vb-field="price" value="${line.price}" /></td>
+        <td><input data-vb-line="${i}" data-vb-field="taxes" value="${esc(line.taxes)}" /></td>
+        <td>${(Number(line.qty||0)*Number(line.price||0)).toFixed(2)}</td>
+      </tr>`).join("");
+
+      return `<div class="page">
+        <div class="crumb">Accounting / Vendors / Bills</div>
+        <div class="page-top"><h2 class="page-title">New</h2><div class="statusbar"><span class="status-pill ${s.status==="draft"?"active":""}">Draft</span> → <span class="status-pill ${s.status==="posted"?"active":""}">Posted</span></div></div>
+        <div class="action-row"><button id="vb-confirm" class="btn-primary">Confirm</button><button>Preview</button><button>Action</button></div>
+        <div class="sheet">
+          <div class="fields-grid">
+            <div class="field"><label>Vendor</label><select id="vb-vendor"><option></option><option ${s.vendor==="Office Supplies Vendor"?"selected":""}>Office Supplies Vendor</option></select></div>
+            <div class="field"><label>Bill Reference</label><input id="vb-ref" value="${esc(s.billRef)}" /></div>
+            <div class="field"><label>Bill Date</label><input id="vb-date" type="date" value="${s.billDate}" /></div>
+            <div class="field"><label>Accounting Date</label><input id="vb-acc-date" type="date" value="${s.accountingDate}" /></div>
+            <div class="field"><label>Payment Reference</label><input id="vb-payref" value="${esc(s.paymentRef)}" /></div>
+            <div class="field"><label>Due Date</label><input id="vb-due" type="date" value="${s.dueDate}" /></div>
+          </div>
+          <div class="notebook-tabs"><div class="tab active">Invoice Lines</div><div class="tab">Journal Items</div><div class="tab">Other Info</div></div>
+          <div class="tab-panel"><div class="table-wrap"><table><thead><tr><th>Product</th><th>Label</th><th>Quantity</th><th>Price</th><th>Taxes</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <div id="vb-total" class="totals"><span>Total: ${total.toFixed(2)}</span></div></div>
+        </div>
+      </div>`;
+    }
+
+    function renderBankReconciliationForm() {
+      const s = appState.formState;
+      return `<div class="page">
+        <div class="crumb">Accounting / Reconciliation</div>
+        <div class="page-top"><h2 class="page-title">Bank Reconciliation</h2><div id="br-status" class="status-pill active">${s.status==="reconciled"?"Reconciled":s.status==="matched"?"Matched":"To Check"}</div></div>
+        <div class="sheet">
+          <div class="bank-layout">
+            <div class="panel-box">
+              <h4 style="margin-top:0;">Statement Lines</h4>
+              <label>Bank Statement Line</label>
+              <select id="br-line"><option></option><option ${s.statement==="1000"?"selected":""} value="1000">BNK/2026/001 - Amount 1000</option></select>
+              <label style="margin-top:.5rem;display:block;">Amount</label>
+              <input id="br-amount" value="${esc(s.amount)}" />
+            </div>
+            <div class="panel-box">
+              <h4 style="margin-top:0;">Matching Entries</h4>
+              <label>Match Invoice</label>
+              <select id="br-invoice"><option></option><option ${s.invoice==="INV/2026/001"?"selected":""}>INV/2026/001</option></select>
+              <label style="margin-top:.5rem;display:block;">Partner</label>
+              <select id="br-partner"><option></option><option ${s.partner==="Azure Interior"?"selected":""}>Azure Interior</option></select>
+              <div class="action-row"><button id="br-validate" class="btn-primary">Validate</button></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderProductForm() {
+      const s = appState.formState;
+      return `<div class="page">
+        <div class="crumb">Sales / Products / Products</div>
+        <div class="page-top"><h2 class="page-title">Product</h2></div>
+        <div class="action-row"><button id="pr-save" class="btn-primary">Save</button><button>Discard</button></div>
+        <div class="sheet">
+          <div class="fields-grid">
+            <div class="field"><label>Product Name</label><input id="pr-name" value="${esc(s.name)}" /></div>
+            <div class="field"><label>Product Type</label><select id="pr-type"><option ${s.type==="Consumable"?"selected":""}>Consumable</option><option ${s.type==="Service"?"selected":""}>Service</option></select></div>
+            <div class="field"><label>Can be Sold</label><select id="pr-sold"><option ${s.canSold?"selected":""}>Yes</option><option ${!s.canSold?"selected":""}>No</option></select></div>
+            <div class="field"><label>Can be Purchased</label><select id="pr-purchased"><option ${s.canPurchased?"selected":""}>Yes</option><option ${!s.canPurchased?"selected":""}>No</option></select></div>
+          </div>
+          <div class="notebook-tabs"><div class="tab active">General Information</div><div class="tab">Sales</div><div class="tab">Purchase</div><div class="tab">Accounting</div></div>
+          <div class="tab-panel two-col">
+            <div class="field"><label>Sales Price</label><input id="pr-price" type="number" min="0" step="0.01" value="${s.salesPrice}" /></div>
+            <div class="field"><label>Cost</label><input id="pr-cost" type="number" min="0" step="0.01" value="${s.cost}" /></div>
+            <div class="field"><label>Customer Taxes</label><input id="pr-ctax" value="${esc(s.customerTaxes)}" /></div>
+            <div class="field"><label>Vendor Taxes</label><input id="pr-vtax" value="${esc(s.vendorTaxes)}" /></div>
+            <div class="field"><label>Invoicing Policy</label><select id="pr-policy"><option ${s.invoicingPolicy==="Delivered quantities"?"selected":""}>Delivered quantities</option><option ${s.invoicingPolicy==="Ordered quantities"?"selected":""}>Ordered quantities</option></select></div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderCustomerForm() {
+      const s = appState.formState;
+      return `<div class="page">
+        <div class="crumb">Contacts / Contacts</div>
+        <div class="action-row"><button id="cu-save" class="btn-primary">Save</button><button>Discard</button></div>
+        <div class="sheet">
+          <div class="fields-grid">
+            <div class="field"><label>Type</label><div><label><input id="cu-individual" type="radio" name="ctype" ${s.type==="Individual"?"checked":""}/> Individual</label> <label><input id="cu-company" type="radio" name="ctype" ${s.type==="Company"?"checked":""}/> Company</label></div></div>
+            <div class="field"><label>Name</label><input id="cu-name" value="${esc(s.name)}" /></div>
+            <div class="field"><label>Address</label><input id="cu-address" value="${esc(s.address)}" /></div>
+            <div class="field"><label>Tax ID</label><input id="cu-tax" value="${esc(s.taxId)}" /></div>
+            <div class="field"><label>Phone</label><input id="cu-phone" value="${esc(s.phone)}" /></div>
+            <div class="field"><label>Mobile</label><input id="cu-mobile" value="${esc(s.mobile)}" /></div>
+            <div class="field"><label>Email</label><input id="cu-email" value="${esc(s.email)}" /></div>
+            <div class="field"><label>Website</label><input id="cu-web" value="${esc(s.website)}" /></div>
+          </div>
+          <div class="notebook-tabs"><div class="tab active">Contacts & Addresses</div><div class="tab">Sales & Purchase</div><div class="tab">Accounting</div><div class="tab">Internal Notes</div></div>
+        </div>
+      </div>`;
+    }
+
+    function renderChartOfAccountsForm() {
+      const s = appState.formState;
+      return `<div class="page">
+        <div class="crumb">Accounting / Configuration / Chart of Accounts</div>
+        <div class="action-row"><button class="btn-primary">Create</button></div>
+        <div class="sheet">
+          <div class="list-view">
+            <table>
+              <thead><tr><th>Code</th><th>Account Name</th><th>Type</th><th>Allow Reconciliation</th><th>Deprecated</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><input id="coa-code" value="${esc(s.code)}" /></td>
+                  <td><input id="coa-name" value="${esc(s.name)}" /></td>
+                  <td><select id="coa-type"><option ${s.type==="Current Assets"?"selected":""}>Current Assets</option><option ${s.type==="Bank and Cash"?"selected":""}>Bank and Cash</option></select></td>
+                  <td><select id="coa-recon"><option ${s.allowRecon==="No"?"selected":""}>No</option><option ${s.allowRecon==="Yes"?"selected":""}>Yes</option></select></td>
+                  <td><select id="coa-dep"><option ${s.deprecated==="No"?"selected":""}>No</option><option ${s.deprecated==="Yes"?"selected":""}>Yes</option></select></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="action-row"><button id="coa-save" class="btn-primary">Save</button><button>Discard</button></div>
+        </div>
+      </div>`;
+    }
+
+    const renderers = {
+      journalEntry: renderJournalEntryForm,
+      customerInvoice: renderCustomerInvoiceForm,
+      payment: renderPaymentForm,
+      vendorBill: renderVendorBillForm,
+      bankReconciliation: renderBankReconciliationForm,
+      product: renderProductForm,
+      customer: renderCustomerForm,
+      chartOfAccounts: renderChartOfAccountsForm,
+    };
+
+    function esc(v) {
+      return String(v ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
@@ -666,253 +764,285 @@
         .replaceAll("'", "&#39;");
     }
 
-    function bindLineInputs() {
-      els.linesBody.querySelectorAll("[data-line][data-field]").forEach(input => {
-        input.addEventListener("input", () => {
-          const idx = Number(input.dataset.line);
-          const field = input.dataset.field;
-          state.lines[idx][field] = input.value;
-          renderTotals();
-        });
+    function renderMenu(filter = "") {
+      const search = filter.toLowerCase().trim();
+      const list = Object.values(lessons).filter(lesson => {
+        const hay = `${lesson.titleAr} ${lesson.titleEn} ${lesson.category}`.toLowerCase();
+        return hay.includes(search);
       });
+
+      ui.menuGrid.innerHTML = list.map(lesson => `
+        <article class="app-card">
+          <div class="app-card-head"><div class="app-icon">▦</div><span class="badge">${lesson.category}</span></div>
+          <div class="title-ar">${lesson.titleAr}</div>
+          <div class="title-en">${lesson.titleEn}</div>
+          <div class="desc">${t(lesson.descriptionAr, lesson.descriptionEn)}</div>
+          <div class="steps">${lesson.tasks.length} ${t("خطوات","steps")}${appState.completedLessons.has(lesson.id)?` • ${t("مكتمل","completed")}`:""}</div>
+          <button class="btn-primary" data-start-lesson="${lesson.id}">${t("ابدأ التدريب","Start Training")}</button>
+        </article>
+      `).join("");
     }
 
-    function syncTopFields() {
-      state.fields.journal = els.journal.value;
-      state.fields.accountingDate = els.accountingDate.value;
-      state.fields.reference = els.reference.value;
-      state.fields.company = els.company.value;
-      state.fields.partner = els.partner.value;
-      state.fields.currency = els.currency.value;
+    function showToast(ok, text) {
+      const div = document.createElement("div");
+      div.className = `toast ${ok ? "ok" : "err"}`;
+      div.textContent = text;
+      ui.toastWrap.appendChild(div);
+      setTimeout(() => div.remove(), 2200);
     }
 
-    function renderTotals() {
-      const totals = calculateTotals();
-      els.totalDebit.textContent = totals.debit.toFixed(2);
-      els.totalCredit.textContent = totals.credit.toFixed(2);
+    function clearFeedback() {
+      ui.hintBox.style.display = "none";
+      ui.feedbackBox.className = "feedback";
+      ui.feedbackBox.style.display = "none";
+      ui.feedbackBox.textContent = "";
     }
 
-    function setStatus(status) {
-      state.status = status;
-      const isPosted = status === "Posted";
-      els.draftPill.classList.toggle("active", !isPosted);
-      els.postedPill.classList.toggle("active", isPosted);
-    }
-
-    function showToast(type, message) {
-      const toast = document.createElement("div");
-      toast.className = `toast ${type}`;
-      toast.textContent = message;
-      els.toastArea.appendChild(toast);
-      setTimeout(() => toast.remove(), 2400);
-    }
-
-    function setResult(type, message) {
-      els.resultBox.style.display = "block";
-      els.resultBox.className = `result-box ${type === "success" ? "result-success" : "result-error"}`;
-      els.resultBox.textContent = message;
-    }
-
-    function clearResultPanels() {
-      els.hintBox.style.display = "none";
-      els.resultBox.style.display = "none";
-      els.resultBox.textContent = "";
-    }
-
-    function getCurrentTask() {
-      return tasks[state.currentTask];
-    }
+    function getCurrentLesson() { return lessons[appState.currentLessonId]; }
+    function getCurrentTask() { return getCurrentLesson()?.tasks[appState.currentTaskIndex]; }
 
     function clearHighlight() {
-      document.querySelectorAll(".highlight").forEach(node => node.classList.remove("highlight"));
-      els.guideTooltip.hidden = true;
-      els.guideTooltip.textContent = "";
+      document.querySelectorAll(".highlight").forEach(el => el.classList.remove("highlight"));
+      ui.tooltip.hidden = true;
     }
 
-    function renderGuidance() {
+    function applyHighlight() {
       clearHighlight();
       const task = getCurrentTask();
       if (!task) return;
-
       const target = document.querySelector(task.selector);
       if (!target) return;
-
       target.classList.add("highlight");
       const rect = target.getBoundingClientRect();
-      els.guideTooltip.hidden = false;
-      els.guideTooltip.textContent = "Edit this field for current task";
-
-      let top = rect.top - 36;
-      if (top < 8) top = rect.bottom + 6;
-      let left = rect.left;
-      if (left + 240 > window.innerWidth) left = window.innerWidth - 250;
-      els.guideTooltip.style.top = `${top}px`;
-      els.guideTooltip.style.left = `${Math.max(8, left)}px`;
+      const top = rect.top < 50 ? rect.bottom + 6 : rect.top - 32;
+      const left = Math.min(window.innerWidth - 240, Math.max(8, rect.left));
+      ui.tooltip.hidden = false;
+      ui.tooltip.textContent = t("نفّذ هذه الخطوة هنا","Complete current step here");
+      ui.tooltip.style.top = `${top}px`;
+      ui.tooltip.style.left = `${left}px`;
     }
 
-    function updateTrainingPanel() {
+    function renderTaskPanel() {
+      const lesson = getCurrentLesson();
       const task = getCurrentTask();
-      if (!task) {
-        els.taskCounter.textContent = "Training Complete";
-        els.taskInstruction.textContent = "All tasks completed. Great work!";
-        els.checkBtn.disabled = true;
-        els.nextBtn.disabled = true;
-        els.progressFill.style.width = "100%";
+      if (!lesson || !task) {
+        ui.taskCounter.textContent = t("اكتمل الدرس","Lesson Complete");
+        ui.taskInstruction.textContent = t("تمت جميع المهام.","All tasks are completed.");
+        ui.checkBtn.disabled = true;
+        ui.nextBtn.disabled = true;
+        ui.progressFill.style.width = "100%";
         clearHighlight();
         return;
       }
 
-      els.taskCounter.textContent = `Task ${state.currentTask + 1} of ${tasks.length}`;
-      els.taskInstruction.textContent = task.instruction;
-      els.nextBtn.disabled = !state.unlockedNext;
-      const progress = (state.currentTask / tasks.length) * 100;
-      els.progressFill.style.width = `${progress}%`;
-      renderGuidance();
+      ui.taskCounter.textContent = `${t("الخطوة","Step")} ${appState.currentTaskIndex + 1} ${t("من","of")} ${lesson.tasks.length}`;
+      ui.taskInstruction.textContent = t(task.instructionAr, task.instructionEn);
+      ui.nextBtn.disabled = !appState.taskUnlocked;
+      ui.checkBtn.disabled = false;
+      const p = (appState.currentTaskIndex / lesson.tasks.length) * 100;
+      ui.progressFill.style.width = `${p}%`;
+      applyHighlight();
     }
 
-    function checkCurrentTask() {
-      syncTopFields();
-      const task = getCurrentTask();
-      if (!task) return;
+    function renderLessonScreen() {
+      const lesson = getCurrentLesson();
+      if (!lesson) return;
 
-      const valid = task.validate(state);
-      if (valid) {
-        state.unlockedNext = true;
-        state.completedTaskIds.add(task.id);
-        setResult("success", task.success);
-        showToast("success", "Task completed successfully.");
+      const html = renderers[lesson.formType]();
+      ui.lessonPage.innerHTML = html;
+      ui.lessonCompletion.style.display = "none";
+      bindFormInputsForCurrentLesson();
+      renderTaskPanel();
+    }
+
+    function completeLesson() {
+      const lesson = getCurrentLesson();
+      const total = lesson.tasks.length;
+      const percent = Math.round((appState.lessonScore / total) * 100);
+      appState.completedLessons.add(lesson.id);
+      ui.lessonCompletion.style.display = "block";
+      ui.lessonCompletion.innerHTML = `
+        <h3 style="margin-top:0;">${t("اكتمل الدرس","Lesson Completed")}</h3>
+        <p><strong>${t("الدرس","Lesson")}: </strong>${t(lesson.titleAr, lesson.titleEn)}</p>
+        <p><strong>${t("الخطوات المكتملة","Completed Steps")}: </strong>${appState.lessonScore}/${total}</p>
+        <p><strong>${t("نسبة النجاح","Success Percentage")}: </strong>${percent}%</p>
+        <div class="action-row">
+          <button id="completionMenu" class="btn-secondary">${t("العودة إلى القائمة الرئيسية","Back to Main Menu")}</button>
+          <button id="completionRestart" class="btn-primary">${t("إعادة الدرس","Restart Lesson")}</button>
+        </div>
+      `;
+      document.getElementById("completionMenu").onclick = showMenu;
+      document.getElementById("completionRestart").onclick = () => startLesson(lesson.id);
+    }
+
+    function checkTask() {
+      const lesson = getCurrentLesson();
+      const task = getCurrentTask();
+      if (!lesson || !task) return;
+
+      const ok = task.validate(appState.formState, appState);
+      if (ok) {
+        appState.taskUnlocked = true;
+        appState.lessonScore = Math.max(appState.lessonScore, appState.currentTaskIndex + 1);
+        ui.feedbackBox.className = "feedback ok";
+        ui.feedbackBox.style.display = "block";
+        ui.feedbackBox.textContent = t(task.successAr, task.successEn);
+        showToast(true, t("خطوة صحيحة","Step completed"));
       } else {
-        state.unlockedNext = false;
-        setResult("error", "Not correct yet. Click Hint for guidance.");
-        showToast("error", "Validation failed. Please fix the current task.");
+        appState.taskUnlocked = false;
+        ui.feedbackBox.className = "feedback err";
+        ui.feedbackBox.style.display = "block";
+        ui.feedbackBox.textContent = t("التحقق فشل. استخدم Hint للمساعدة.","Validation failed. Use Hint for help.");
+        showToast(false, t("إدخال غير صحيح","Incorrect input"));
       }
-      updateTrainingPanel();
+      renderTaskPanel();
     }
 
     function nextTask() {
-      if (!state.unlockedNext) return;
-      state.currentTask += 1;
-      state.unlockedNext = false;
-      clearResultPanels();
-      updateTrainingPanel();
-    }
-
-    function addLine() {
-      state.lines.push(createEmptyLine());
-      renderLines();
-    }
-
-    function clearJournalLines() {
-      state.lines = [createEmptyLine()];
-      renderLines();
-      showToast("success", "Journal lines cleared.");
-    }
-
-    function fillDemoData() {
-      state.fields.accountingDate = today;
-      state.fields.reference = "Vendor Payment Training";
-      state.fields.partner = "Vendor";
-      els.accountingDate.value = today;
-      els.reference.value = "Vendor Payment Training";
-      els.partner.value = "Vendor";
-
-      state.lines = [
-        {
-          account: "Accounts Payable",
-          partner: "Vendor",
-          label: "Vendor settlement",
-          debit: "",
-          credit: "1000",
-          taxGrids: "",
-          analyticDistribution: ""
-        },
-        {
-          account: "Bank",
-          partner: "Vendor",
-          label: "Bank transfer",
-          debit: "1000",
-          credit: "",
-          taxGrids: "",
-          analyticDistribution: ""
-        }
-      ];
-      renderLines();
-      showToast("success", "Demo data filled.");
-    }
-
-    function restartTraining() {
-      state.currentTask = 0;
-      state.unlockedNext = false;
-      state.completedTaskIds.clear();
-      clearResultPanels();
-      setStatus("Draft");
-
-      els.journal.value = "Miscellaneous";
-      els.accountingDate.value = "";
-      els.reference.value = "";
-      els.company.value = "My Company (San Francisco)";
-      els.partner.value = "";
-      els.currency.value = "USD";
-
-      state.fields = {
-        journal: "Miscellaneous",
-        accountingDate: "",
-        reference: "",
-        company: "My Company (San Francisco)",
-        partner: "",
-        currency: "USD"
-      };
-
-      state.lines = [createEmptyLine()];
-      renderLines();
-      updateTrainingPanel();
-      showToast("success", "Training restarted.");
-    }
-
-    function tryPost() {
-      const totals = calculateTotals();
-      if (totals.debit !== totals.credit || totals.debit === 0) {
-        showToast("error", "Cannot post: journal entry is not balanced.");
-        return;
+      const lesson = getCurrentLesson();
+      if (!lesson || !appState.taskUnlocked) return;
+      appState.currentTaskIndex += 1;
+      appState.taskUnlocked = false;
+      clearFeedback();
+      if (appState.currentTaskIndex >= lesson.tasks.length) {
+        renderTaskPanel();
+        completeLesson();
+      } else {
+        renderTaskPanel();
       }
-      setStatus("Posted");
-      showToast("success", "Journal entry posted.");
-      updateTrainingPanel();
     }
 
-    // ---------- Events ----------
-    ["journal", "accountingDate", "reference", "company", "partner", "currency"].forEach(id => {
-      els[id].addEventListener("input", syncTopFields);
+    function startLesson(lessonId) {
+      appState.currentLessonId = lessonId;
+      appState.currentTaskIndex = 0;
+      appState.taskUnlocked = false;
+      appState.lessonScore = 0;
+      appState.formState = buildDefaultFormState(lessonId);
+
+      ui.menuScreen.style.display = "none";
+      ui.lessonScreen.style.display = "block";
+      clearFeedback();
+      renderLessonScreen();
+    }
+
+    function showMenu() {
+      appState.currentLessonId = null;
+      ui.lessonScreen.style.display = "none";
+      ui.menuScreen.style.display = "block";
+      clearHighlight();
+      renderMenu(ui.menuSearch.value);
+    }
+
+    function bindFormInputsForCurrentLesson() {
+      const id = appState.currentLessonId;
+      const s = appState.formState;
+
+      if (id === "journalEntry") {
+        const bind = (sel, key) => { const el=document.querySelector(sel); if(el) el.addEventListener("input",()=> s[key]=el.value); };
+        bind("#je-accountingDate", "accountingDate");
+        bind("#je-reference", "reference");
+        bind("#je-journal", "journal");
+        bind("#je-company", "company");
+        document.querySelectorAll("[data-je-line][data-je-field]").forEach(el => {
+          el.addEventListener("input", () => {
+            const i = Number(el.dataset.jeLine); const f = el.dataset.jeField;
+            if (!s.lines[i]) s.lines[i] = {account:"",partner:"",label:"",debit:"",credit:"",tax:"",analytic:""};
+            s.lines[i][f] = el.value;
+            renderLessonScreen();
+          });
+        });
+        document.getElementById("je-add-line")?.addEventListener("click", () => { s.lines.push({account:"",partner:"",label:"",debit:"",credit:"",tax:"",analytic:""}); renderLessonScreen(); });
+        document.getElementById("je-post")?.addEventListener("click", () => {
+          const totals = calcTotals(s.lines);
+          if (totals.debit === totals.credit && totals.debit > 0) { s.status = "posted"; showToast(true, t("تم الترحيل","Entry posted")); }
+          else { showToast(false, t("القيد غير متوازن","Entry is not balanced")); }
+          renderLessonScreen();
+        });
+        document.getElementById("je-reset")?.addEventListener("click", () => { s.status = "draft"; renderLessonScreen(); });
+      }
+
+      if (id === "customerInvoice") {
+        const map = [["#ci-customer","customer"],["#ci-date","invoiceDate"],["#ci-delivery","delivery"],["#ci-payref","paymentRef"],["#ci-due","dueDate"],["#ci-journal","journal"],["#ci-currency","currency"]];
+        map.forEach(([sel,key]) => { const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>{ s[key]=el.value; renderLessonScreen(); });});
+        document.querySelectorAll("[data-ci-line][data-ci-field]").forEach(el=>el.addEventListener("input",()=>{ const i=Number(el.dataset.ciLine); const f=el.dataset.ciField; s.lines[i][f]=el.value; renderLessonScreen(); }));
+        document.getElementById("ci-confirm")?.addEventListener("click",()=>{ if(calcInvoiceTotal(s.lines)>0){ s.status="posted"; showToast(true,t("تم تأكيد الفاتورة","Invoice confirmed")); } else showToast(false,t("الإجمالي صفر","Total is zero")); renderLessonScreen(); });
+      }
+
+      if (id === "payment") {
+        [["#pay-customer","customer"],["#pay-journal","journal"],["#pay-method","method"],["#pay-bank","bank"],["#pay-amount","amount"],["#pay-date","paymentDate"],["#pay-memo","memo"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>s[key]=el.value);});
+        document.getElementById("pay-create")?.addEventListener("click",()=>{ if(Number(s.amount)>0){ s.validated=true; showToast(true,t("تم إنشاء الدفعة","Payment created")); } else showToast(false,t("أدخل مبلغًا صحيحًا","Enter valid amount")); renderLessonScreen(); });
+      }
+
+      if (id === "vendorBill") {
+        [["#vb-vendor","vendor"],["#vb-ref","billRef"],["#vb-date","billDate"],["#vb-acc-date","accountingDate"],["#vb-payref","paymentRef"],["#vb-due","dueDate"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>{ s[key]=el.value; renderLessonScreen(); });});
+        document.querySelectorAll("[data-vb-line][data-vb-field]").forEach(el=>el.addEventListener("input",()=>{ const i=Number(el.dataset.vbLine); const f=el.dataset.vbField; s.lines[i][f]=el.value; renderLessonScreen(); }));
+        document.getElementById("vb-confirm")?.addEventListener("click",()=>{ if(calcInvoiceTotal(s.lines)>0){ s.status="posted"; showToast(true,t("تم تأكيد فاتورة المورد","Vendor bill confirmed")); } else showToast(false,t("الإجمالي صفر","Total is zero")); renderLessonScreen(); });
+      }
+
+      if (id === "bankReconciliation") {
+        [["#br-line","statement"],["#br-invoice","invoice"],["#br-partner","partner"],["#br-amount","amount"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>{ s[key]=el.value; if(key==="invoice") s.status="matched"; renderLessonScreen(); });});
+        document.getElementById("br-validate")?.addEventListener("click",()=>{ if(s.invoice&&s.partner){ s.status="reconciled"; showToast(true,t("تمت المطابقة والفاتورة مدفوعة","Reconciled and invoice paid")); } else showToast(false,t("أكمل بيانات المطابقة","Complete match fields")); renderLessonScreen(); });
+      }
+
+      if (id === "product") {
+        [["#pr-name","name"],["#pr-type","type"],["#pr-price","salesPrice"],["#pr-cost","cost"],["#pr-ctax","customerTaxes"],["#pr-vtax","vendorTaxes"],["#pr-policy","invoicingPolicy"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>s[key]=el.value);});
+        document.getElementById("pr-sold")?.addEventListener("input",e=>s.canSold=e.target.value==="Yes");
+        document.getElementById("pr-purchased")?.addEventListener("input",e=>s.canPurchased=e.target.value==="Yes");
+        document.getElementById("pr-save")?.addEventListener("click",()=>{ if(s.name){ s.saved=true; showToast(true,t("تم حفظ المنتج","Product saved")); } else showToast(false,t("أدخل اسم المنتج","Enter product name")); renderLessonScreen(); });
+      }
+
+      if (id === "customer") {
+        [["#cu-name","name"],["#cu-address","address"],["#cu-tax","taxId"],["#cu-phone","phone"],["#cu-mobile","mobile"],["#cu-email","email"],["#cu-web","website"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>s[key]=el.value);});
+        document.getElementById("cu-company")?.addEventListener("input",()=>s.type="Company");
+        document.getElementById("cu-individual")?.addEventListener("input",()=>s.type="Individual");
+        document.getElementById("cu-save")?.addEventListener("click",()=>{ if(s.name){ s.saved=true; showToast(true,t("تم حفظ العميل","Customer saved")); } else showToast(false,t("أدخل اسم العميل","Enter customer name")); renderLessonScreen(); });
+      }
+
+      if (id === "chartOfAccounts") {
+        [["#coa-code","code"],["#coa-name","name"],["#coa-type","type"],["#coa-recon","allowRecon"],["#coa-dep","deprecated"]].forEach(([sel,key])=>{const el=document.querySelector(sel); if(el) el.addEventListener("input",()=>s[key]=el.value);});
+        document.getElementById("coa-save")?.addEventListener("click",()=>{ if(s.code&&s.name){ s.saved=true; showToast(true,t("تم حفظ الحساب","Account saved")); } else showToast(false,t("أكمل بيانات الحساب","Complete account fields")); renderLessonScreen(); });
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // Screenshot guidance note:
+    // Once reference screenshots are available, match paddings/typography here.
+    // ----------------------------------------------------------------------
+
+    ui.menuGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-start-lesson]");
+      if (!btn) return;
+      startLesson(btn.dataset.startLesson);
     });
 
-    els.addLineBtn.addEventListener("click", addLine);
-    els.clearLines.addEventListener("click", clearJournalLines);
-    els.fillDemo.addEventListener("click", fillDemoData);
-    els.restartTraining.addEventListener("click", restartTraining);
+    ui.menuSearch.addEventListener("input", () => renderMenu(ui.menuSearch.value));
 
-    els.postBtn.addEventListener("click", tryPost);
-    els.resetDraftBtn.addEventListener("click", () => {
-      setStatus("Draft");
-      showToast("success", "Status reset to Draft.");
-      updateTrainingPanel();
-    });
-    els.printBtn.addEventListener("click", () => showToast("success", "Print action (demo)."));
-    els.actionBtn.addEventListener("click", () => showToast("success", "Action menu (demo)."));
-
-    els.hintBtn.addEventListener("click", () => {
+    ui.hintBtn.addEventListener("click", () => {
       const task = getCurrentTask();
       if (!task) return;
-      els.hintBox.style.display = "block";
-      els.hintBox.textContent = task.hint;
+      ui.hintBox.style.display = "block";
+      ui.hintBox.textContent = t(task.hintAr, task.hintEn);
     });
 
-    els.checkBtn.addEventListener("click", checkCurrentTask);
-    els.nextBtn.addEventListener("click", nextTask);
-    window.addEventListener("resize", renderGuidance);
-    window.addEventListener("scroll", renderGuidance, true);
+    ui.checkBtn.addEventListener("click", checkTask);
+    ui.nextBtn.addEventListener("click", nextTask);
+    ui.backMenuBtn.addEventListener("click", showMenu);
+    ui.restartLessonBtn.addEventListener("click", () => { if (appState.currentLessonId) startLesson(appState.currentLessonId); });
 
-    // ---------- Init ----------
-    restartTraining();
+    ui.langSwitch.addEventListener("change", () => {
+      appState.lang = ui.langSwitch.value;
+      document.documentElement.lang = appState.lang;
+      document.documentElement.dir = appState.lang === "ar" ? "rtl" : "ltr";
+      renderMenu(ui.menuSearch.value);
+      if (appState.currentLessonId) {
+        renderLessonScreen();
+      }
+    });
+
+    window.addEventListener("resize", applyHighlight);
+    window.addEventListener("scroll", applyHighlight, true);
+
+    renderMenu();
   </script>
 </body>
 </html>
